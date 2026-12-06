@@ -280,21 +280,27 @@ function startStage(lang, g) {
   const wi = Math.floor(g / 3), s = g % 3;
   stopMusic();
   curLang = lang;
-  game = { lang, g, wi, qs: makeStage(lang, p.age, wi, s, p.level || 0), i: 0, mistakes: 0, busy: false };
+  game = { lang, g, wi, qs: makeStage(lang, p.age, wi, s, p.level || 0), i: 0, mistakes: 0, busy: false, tok: 0, st: [] };
   const w = WORLDS[wi];
   show('quiz', `
     <section class="screen quiz">
       <div class="quiz-top">
         <button class="icon-btn" id="close">✖️</button>
-        <div class="progress"><i id="bar" style="width:0%"></i></div>
+        <div class="progress"><i id="bar" style="width:0%"></i><b id="qnum" dir="ltr"></b></div>
         <span class="pill" style="--wc:${w.color}"><span class="emo">${w.icon}</span>${fmtN(g + 1, lang)}</span>
       </div>
       <div class="quiz-body" dir="${lang === 'ar' ? 'rtl' : 'ltr'}" lang="${lang}">
         <div class="prompt"><div class="mascot emo" id="mascot">🦉</div><div class="bubble" id="bubble"></div></div>
         <div class="visual" id="visual"></div>
         <div class="options" id="opts"></div>
+        <div class="qnav">
+          <button class="btn nav-btn" id="qprev">${lang === 'ar' ? '→ السابق' : '← Back'}</button>
+          <button class="btn green nav-btn" id="qnext">${lang === 'ar' ? 'التالي ←' : 'Next →'}</button>
+        </div>
       </div>
     </section>`, () => confirmQuit());
+  on('#qprev', () => goTo(game.i - 1));
+  on('#qnext', () => goTo(game.i + 1));
   on('#close', confirmQuit);
   renderQuestion();
 }
@@ -360,12 +366,38 @@ async function explain(q, lang, bubble, still) {
 
 function sayBtn() { return `<button class="icon-btn say" id="say" aria-label="أعد السؤال" style="width:46px;height:46px;font-size:24px">🔊</button>`; }
 
+// حالة كل سؤال: الخيارات الخاطئة المجرّبة، وهل أُجيب صحيحاً
+const qst = (i) => (game.st[i] ||= { wrong: [], done: false, right: -1 });
+
+// الانتقال بين الأسئلة (السابق/التالي) — يوقف الكلام والتوضيح الجاري
+function goTo(i) {
+  if (!game || i < 0) return;
+  if (i > game.i && !qst(game.i).done) return; // التالي يظهر بعد الإجابة فقط
+  stopSpeech();
+  if (i >= game.qs.length) { game.tok++; finishStage(); return; }
+  game.i = i;
+  $('#mascot').className = 'mascot emo';
+  renderQuestion();
+}
+
+function updateNav() {
+  const st = qst(game.i);
+  $('#qprev').style.visibility = game.i > 0 ? 'visible' : 'hidden';
+  $('#qnext').style.visibility = st.done ? 'visible' : 'hidden';
+  const last = game.i === game.qs.length - 1;
+  $('#qnext').textContent = game.lang === 'ar' ? (last ? 'إنهاء ✓' : 'التالي ←') : (last ? 'Finish ✓' : 'Next →');
+}
+
 function renderQuestion() {
   const q = game.qs[game.i];
-  game.wrongThis = 0;
-  game.busy = false;
+  const st = qst(game.i);
+  game.tok++;
+  game.wrongThis = st.wrong.length;
+  game.busy = st.done;
   const lang = game.lang;
-  $('#bar').style.width = (game.i / game.qs.length * 100) + '%';
+  const done = game.st.filter(x => x && x.done).length;
+  $('#bar').style.width = (done / game.qs.length * 100) + '%';
+  $('#qnum').textContent = `${fmtN(game.i + 1, lang)}/${fmtN(game.qs.length, lang)}`;
   const bubble = $('#bubble');
   bubble.className = 'bubble';
   bubble.innerHTML = `<span>${esc(qText(q))}</span>${sayBtn()}`;
@@ -376,7 +408,19 @@ function renderQuestion() {
   const sayQ = () => speak(qSay(q), lang);
   $('#say').addEventListener('click', (e) => { e.stopPropagation(); sayQ(); });
   opts.querySelectorAll('.opt').forEach(b => b.addEventListener('click', () => answer(+b.dataset.i, b)));
-  setTimeout(sayQ, 250);
+  for (const w of st.wrong) opts.querySelector(`.opt[data-i="${w}"]`)?.classList.add('wrong');
+  updateNav();
+  if (st.done) {
+    // سؤال سبقت إجابته: نعرض الإجابة والتوضيح دون إعادة اللعب
+    opts.querySelectorAll('.opt').forEach(b => b.classList.add(+b.dataset.i === st.right ? 'correct' : 'faded'));
+    bubble.className = 'bubble good' + (q.ex ? ' explain' : '');
+    const txt = q.ex ? '💡 ' + String(q.ex).replace(/\d+/g, d => fmtN(d, lang)) : '✅ ' + (q.answer || '');
+    bubble.innerHTML = `<span class="ex">${esc(txt)}</span>${sayBtn()}`;
+    $('#say').addEventListener('click', (e) => { e.stopPropagation(); sayQ(); });
+    return;
+  }
+  const tok = game.tok;
+  setTimeout(() => { if (game.tok === tok && screen === 'quiz') sayQ(); }, 250);
 }
 
 function burst(el, emojis = ['⭐', '✨', '🌟', '💫']) {
@@ -404,8 +448,14 @@ async function answer(i, btn) {
   const lang = game.lang;
   const bubble = $('#bubble');
   const mascot = $('#mascot');
+  const tok = game.tok;
+  const alive = () => screen === 'quiz' && game.tok === tok;
   if (o.correct) {
     game.busy = true;
+    const st = qst(game.i);
+    st.done = true; st.right = i;
+    updateNav();
+    $('#bar').style.width = (game.st.filter(x => x && x.done).length / game.qs.length * 100) + '%';
     btn.classList.remove('hint');
     btn.classList.add('correct');
     app.querySelectorAll('.opt').forEach(b => { if (b !== btn) b.classList.add('faded'); });
@@ -417,18 +467,15 @@ async function answer(i, btn) {
     bubble.innerHTML = `<span>${lang === 'ar' ? gt(praise) : praise} ${q.answer ? '– ' + esc(q.answer) : ''}</span>`;
     const t0 = Date.now();
     await speak(`${lang === 'ar' ? gv(praise) : praise} ${q.answerSay || q.answer || ''}`, lang);
-    if (screen === 'quiz' && game.qs[game.i] === q) await explain(q, lang, bubble, () => screen === 'quiz');
+    if (alive()) await explain(q, lang, bubble, alive);
+    if (!alive()) return; // انتقل الطفل بنفسه (التالي/السابق)
     const wait = q.ex ? 0 : Math.max(0, 1100 - (Date.now() - t0));
-    setTimeout(() => {
-      if (screen !== 'quiz') return;
-      game.i++;
-      mascot.className = 'mascot emo';
-      if (game.i >= game.qs.length) finishStage();
-      else renderQuestion();
-    }, wait + 250);
+    setTimeout(() => { if (alive()) goTo(game.i + 1); }, wait + 250);
   } else {
+    if (btn.classList.contains('wrong')) return;
     game.mistakes++;
     game.wrongThis++;
+    qst(game.i).wrong.push(i);
     btn.classList.add('wrong');
     sfx.wrong();
     mascot.className = 'mascot emo';
@@ -439,7 +486,7 @@ async function answer(i, btn) {
     bubble.innerHTML = `<span>${lang === 'ar' ? gt(msg) : msg}</span>${sayBtn()}`;
     $('#say').addEventListener('click', (e) => { e.stopPropagation(); speak(qSay(q), lang); });
     speak(lang === 'ar' ? gv(msg) : msg, lang).then(() => {
-      if (screen !== 'quiz' || game.qs[game.i] !== q || game.busy) return;
+      if (!alive() || game.busy) return;
       bubble.className = 'bubble';
       bubble.innerHTML = `<span>${esc(qText(q))}</span>${sayBtn()}`;
       $('#say').addEventListener('click', (e) => { e.stopPropagation(); speak(qSay(q), lang); });
