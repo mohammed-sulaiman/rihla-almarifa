@@ -168,8 +168,9 @@ export function speak(text, lang = 'ar') {
     try {
       speechSynthesis.cancel();
       let clean = text.replace(/[«»“”"–·]/g, ' ').replace(/\s+/g, ' ').trim();
-      // الوقف على التاء المربوطة يكون بالهاء: الغابةْ ← الغابهْ
-      if (lang === 'ar') clean = clean.replace(/ة(ْ|(?=[\s،:!?؟.]|$))/g, 'هْ');
+      // الوقف على التاء المربوطة: نُبقي «ة» بلا سكون، فينطقها المحرك هاءً عند الوقف (الغابه)
+      // (استبدالها بـ«ه» يُفقد المحرك الكلمة من قاموسه فيخطئ: الصورة ← الصُّوَرَه)
+      if (lang === 'ar') clean = clean.replace(/ةْ/g, 'ة');
       const u = new SpeechSynthesisUtterance(clean);
       u.lang = lang === 'ar' ? 'ar-SA' : 'en-US';
       const v = bestVoice(lang);
