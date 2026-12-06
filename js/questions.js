@@ -3,7 +3,7 @@ import {
   ITEMS, ITEM, COLORS, COLOR_LEVELS, COLOR_MIX, SHAPES, SHAPE_OBJECTS, FACTS, CAT_NAMES,
   AR_LETTERS, EN_LETTERS, AR_NUM_WORDS, EN_NUM_WORDS, COUNT_EMOJIS,
 } from './data.js';
-import { itemV, colorV, colorDefV, colorFemDefV, shapeV, shapeDefV, LETTER_V, NUM_V, numAcc, FACT_V, PHRASE_V, withCase } from './ar-speech.js';
+import { itemV, colorV, colorDefV, colorFemDefV, shapeV, shapeDefV, LETTER_V, NUM_V, numAcc, FACT_V, FACT_EX_V, PHRASE_V, withCase } from './ar-speech.js';
 
 // ---------- أدوات مساعدة ----------
 export const rnd = (n) => Math.floor(Math.random() * n);
@@ -180,18 +180,22 @@ const G = {
   },
 
   fact(ctx, { key }) {
-    const facts = FACTS[key].filter(f => f.age <= ctx.age && !ctx.used.has('f:' + f.en));
+    // المستويات الأعلى (x ≥ 1): أسئلة المعلومات المتقدمة فقط. محتوى ٧–٨: بلا أسهل الأسئلة، وتدخل المتقدمة من المرحلة الثانية
+    const okAge = (f) => (ctx.x >= 1 ? f.age === 3 : ctx.age === 2 ? f.age >= 1 && (f.age <= 2 || ctx.stage >= 1) : f.age <= ctx.age);
+    const facts = FACTS[key].filter(f => okAge(f) && !ctx.used.has('f:' + f.en));
     if (!facts.length) return null;
     const f = pick(facts);
     const it = ITEM[pick(f.a)];
     const bad = new Set([...f.a, ...f.not]);
-    const pool = itemsIn(f.from).filter(i => !bad.has(i.id) && !i.amb);
+    // «from» قد تكون فئات أو معرّفات عناصر محددة
+    const pool = ITEMS.filter(i => (f.from.includes(i.cat) || f.from.includes(i.id)) && !bad.has(i.id) && !i.amb);
     const wrong = sample(pool, ctx.n - 1);
     return {
       key: 'f:' + f.en,
       text: T(ctx.lang, f.ar, f.en),
       options: build(emojiOpt(it, ctx.lang, true), wrong.map(w => emojiOpt(w, ctx.lang, false))),
       answer: nm(it, ctx.lang), av: itemV(it.id).v,
+      ...(f.ex ? { ex: T(ctx.lang, f.ex[0], f.ex[1]), exv: FACT_EX_V[f.en] } : {}),
     };
   },
 

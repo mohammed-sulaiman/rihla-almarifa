@@ -230,9 +230,19 @@ export const CAT_NAMES = {
 };
 
 // أسئلة معلومات منتقاة. a = الإجابة، not = عناصر لا تصلح كخيارات خاطئة، from = فئات الخيارات الخاطئة
-const F = (ar, en, a, from, age = 0, not = []) => ({ ar, en, a, from, age, not });
+const F = (ar, en, a, from, age = 0, not = [], ex = null) => ({ ar, en, a, from, age, not, ex });
 export const FACTS = {
   animal: [
+    // مستوى متقدم (age 3): للمتوسط والصعب، مع جملة توضيح
+    F("أي حيوان بحري من الثدييات؟", "Which sea animal is a mammal?", ["dolphin", "whale"], ["fish", "octopus", "turtle", "penguin", "crocodile", "frog"], 3, [], ["الدلفين والحوت من الثدييات: يتنفسان الهواء ويُرضعان صغارهما", "Dolphins and whales are mammals: they breathe air and feed their babies milk."]),
+    F("أي حيوان من الزواحف؟", "Which animal is a reptile?", ["crocodile", "snake", "turtle"], ["frog", "fish", "dolphin", "penguin", "mouse", "rabbit", "bee", "octopus"], 3, [], ["الزواحف جلدها مغطى بالحراشف، مثل التمساح والأفعى والسلحفاة", "Reptiles have scaly skin, like crocodiles, snakes and turtles."]),
+    F("أي حيوان يتنفس بالخياشيم؟", "Which animal breathes through gills?", ["fish"], ["dolphin", "whale", "turtle", "penguin", "crocodile", "duck", "snake"], 3, [], ["السمكة تأخذ الأكسجين من الماء بالخياشيم، أما الدلفين فيصعد ليتنفس الهواء", "Fish take oxygen from the water with their gills; dolphins swim up to breathe air."]),
+    F("أي حيوان يبدأ حياته شرغوفاً في الماء؟", "Which animal starts life as a tadpole?", ["frog"], ["fish", "turtle", "crocodile", "duck", "snail", "butterfly", "penguin"], 3, [], ["الضفدع يبدأ شرغوفاً بذيل في الماء، ثم تنمو له أرجل ويخرج إلى اليابسة", "A frog starts as a tadpole with a tail, then grows legs and hops onto land."]),
+    F("أي حيوان يبدأ حياته يرقة ثم يصبح شرنقة؟", "Which animal starts as a caterpillar, then makes a cocoon?", ["butterfly"], ["snail", "mouse", "owl", "parrot", "fish", "rabbit", "frog"], 3, [], ["الفراشة تبدأ يرقة، ثم تصنع شرنقة، ثم تخرج منها فراشة بأجنحة", "A butterfly starts as a caterpillar, makes a cocoon, then comes out with wings."]),
+    F("أي حيوان ليس له عظام؟", "Which animal has no bones?", ["octopus", "snail"], ["fish", "frog", "snake", "mouse", "rabbit", "owl", "turtle", "crocodile"], 3, [], ["الأخطبوط والحلزون جسمهما طري بلا عظام، والحلزون تحميه قوقعته الصلبة", "Octopuses and snails have soft bodies with no bones; a snail is protected by its hard shell."]),
+    F("أي حيوان يأكل النباتات فقط؟", "Which animal eats only plants?", ["cow", "giraffe", "rabbit", "sheep", "horse", "zebra", "goat", "camel", "elephant"], ["lion", "tiger", "crocodile", "owl", "snake", "penguin", "dolphin"], 3, [], ["الحيوانات العاشبة تأكل النباتات فقط، أما الأسد والنمر فمن آكلات اللحوم", "Herbivores eat only plants, while lions and tigers eat meat."]),
+    F("أي حيوان ينام معظم الشتاء؟", "Which animal sleeps through most of the winter?", ["bear"], ["camel", "horse", "cow", "penguin", "owl", "lion", "giraffe", "monkey"], 3, [], ["الدب يأكل كثيراً في الخريف، ثم ينام في الشتاء نوماً طويلاً يسمى السُّبات", "A bear eats a lot in autumn, then sleeps through winter. This long sleep is called hibernation."]),
+    F("أي حيوان له ثمانية أذرع؟", "Which animal has eight arms?", ["octopus"], ["ant", "bee", "butterfly", "fish", "snail", "crocodile", "turtle"], 3, [], ["الأخطبوط له ثمانية أذرع، أما الحشرات مثل النملة فلها ستة أرجل", "An octopus has eight arms, while insects like ants have six legs."]),
     F('أي حيوان يعيش في البحر؟', 'Which animal lives in the sea?', ['fish', 'dolphin', 'whale', 'octopus'], ['animal'], 0, ['duck', 'crocodile', 'penguin', 'frog', 'turtle']),
     F('أي حيوان يطير؟', 'Which animal can fly?', ['butterfly', 'bee', 'owl', 'parrot'], ['animal'], 0, ['duck', 'chicken', 'rooster', 'flamingo']),
     F('أي حيوان يعطينا الحليب؟', 'Which animal gives us milk?', ['cow'], ['animal'], 0, ['goat', 'camel', 'sheep', 'horse']),
@@ -250,6 +260,14 @@ export const FACTS = {
     F('أي حيوان يستيقظ في الليل ويرى في الظلام؟', 'Which bird is awake at night?', ['owl'], ['animal'], 2, ['mouse', 'cat', 'lion', 'tiger', 'bear', 'snake', 'crocodile', 'frog']),
   ],
   food: [
+    // مستوى متقدم (age 3): للمتوسط والصعب، مع جملة توضيح
+    F("أي نبات نأكل جذره؟", "Which plant do we eat the root of?", ["carrot"], ["lettuce", "broccoli", "corn", "tomato", "apple", "cucumber", "banana", "eggplant"], 3, [], ["الجزر جذر ينمو تحت التراب، ويخزّن الغذاء للنبات", "A carrot is a root. It grows under the soil and stores food for the plant."]),
+    F("أي نبات نأكل أوراقه؟", "Which plant do we eat the leaves of?", ["lettuce"], ["carrot", "potato", "corn", "tomato", "apple", "banana", "onion", "eggplant"], 3, [], ["الخس نأكل أوراقه الخضراء، والأوراق تصنع غذاء النبات من ضوء الشمس", "We eat the green leaves of lettuce. Leaves make food for the plant from sunlight."]),
+    F("أي نبات نأكل أزهاره؟", "Which plant do we eat the flowers of?", ["broccoli"], ["lettuce", "carrot", "potato", "apple", "onion", "corn", "cucumber"], 3, [], ["البروكلي أزهار صغيرة كثيرة نقطفها قبل أن تتفتح", "Broccoli is lots of tiny flowers picked before they open."]),
+    F("أي واحد نطبخه كالخضار لكنه في علم النبات ثمرة لأن فيه بذوراً؟", "Which one do we cook like a vegetable, but is really a fruit because it has seeds?", ["tomato", "cucumber", "pepper", "eggplant"], ["carrot", "potato", "onion", "lettuce", "garlic", "broccoli"], 3, [], ["كل ما فيه بذور هو ثمرة، مثل الطماطم والخيار والفلفل", "Anything with seeds inside is a fruit, like tomatoes, cucumbers and peppers."]),
+    F("أي فاكهة بذورها على سطحها من الخارج؟", "Which fruit has its seeds on the outside?", ["strawberry"], ["apple", "banana", "orange", "grapes", "watermelon", "mango", "peach", "cherry"], 3, [], ["الفراولة عليها نحو مئتي بذرة صغيرة من الخارج", "A strawberry has about two hundred tiny seeds on the outside."]),
+    F("من أي حبوب نصنع الفشار؟", "Which grain do we make popcorn from?", ["corn"], ["potato", "carrot", "onion", "garlic", "coconut", "broccoli", "apple"], 3, [], ["في حبة الذرة قليل من الماء، فإذا سخنت تحوّل إلى بخار وانفجرت الحبة فشاراً", "A corn kernel has a little water inside. When it gets hot, the water turns to steam and the kernel pops!"]),
+    F("أي فاكهة تنمو على نخلة طويلة في البلاد الحارة؟", "Which fruit grows on a tall palm tree in hot countries?", ["coconut"], ["apple", "pear", "cherry", "strawberry", "grapes", "peach", "blueberry"], 3, [], ["جوز الهند ثمرة نخلة جوز الهند، وفي داخله ماء حلو", "A coconut is the fruit of the coconut palm, and it has sweet water inside."]),
     F('أي فاكهة يحبها القرد؟', 'Which fruit do monkeys love?', ['banana'], ['fruit']),
     F('أي واحدة طعمها حامض جداً؟', 'Which one tastes very sour?', ['lemon'], ['fruit', 'veg'], 1, ['kiwi', 'pineapple', 'cherry', 'tomato', 'onion', 'garlic', 'orange', 'strawberry', 'blueberry', 'grapes', 'peach', 'mango']),
     F('أي خضار يحبه الأرنب؟', 'Which vegetable do rabbits love?', ['carrot'], ['veg'], 0, ['lettuce', 'broccoli', 'cucumber']),
@@ -261,6 +279,12 @@ export const FACTS = {
     F('أي واحدة نصنع منها الزبيب؟', 'Which fruit do we make raisins from?', ['grapes'], ['fruit'], 2, ['blueberry', 'cherry', 'kiwi']),
   ],
   body: [
+    // مستوى متقدم (age 3): للمتوسط والصعب، مع جملة توضيح
+    F("بأي عضو نفكّر ونتعلّم؟", "Which organ do we think and learn with?", ["brain"], ["eye", "ear", "hand", "foot", "tongue", "nose", "arm"], 3, [], ["الدماغ يتحكم في الجسم كله، ويرسل الأوامر عبر الأعصاب", "The brain controls the whole body and sends messages through the nerves."]),
+    F("في أي جزء من الجسم توجد أصغر عظمة؟", "Where is the smallest bone in the body?", ["ear"], ["finger", "foot", "hand", "nose", "leg", "arm"], 3, [], ["أصغر عظمة في الجسم داخل الأذن، واسمها الرِّكاب، وتساعدنا على السمع", "The smallest bone is inside the ear. It is called the stirrup and helps us hear."]),
+    F("في أي جزء من الجسم توجد أطول عظمة؟", "Where is the longest bone in the body?", ["leg"], ["arm", "finger", "hand", "nose", "ear", "foot"], 3, [], ["أطول عظمة هي عظمة الفخذ في الساق، وهي أيضاً من أقوى العظام", "The longest bone is the thigh bone in the leg. It is one of the strongest bones too."]),
+    F("بأي عضو نميّز الحلو والمالح والحامض؟", "Which part tells sweet, salty and sour apart?", ["tongue"], ["nose", "ear", "tooth", "eye", "hand", "finger"], 3, [], ["على اللسان آلاف البراعم الصغيرة التي تتذوق الطعام", "The tongue has thousands of tiny taste buds."]),
+    F("أي عضو فيه بؤبؤ يضيق في الضوء القوي؟", "Which part has a pupil that gets smaller in bright light?", ["eye"], ["ear", "nose", "mouth", "hand", "tongue", "finger"], 3, [], ["البؤبؤ فتحة في العين يدخل منها الضوء، فيضيق في الضوء ويتسع في الظلام", "The pupil is the hole that lets light into the eye. It gets smaller in light and bigger in the dark."]),
     F('بماذا نرى؟', 'What do we see with?', ['eye'], ['body']),
     F('بماذا نسمع؟', 'What do we hear with?', ['ear'], ['body']),
     F('بماذا نشمّ الزهور؟', 'What do we smell flowers with?', ['nose'], ['body']),
@@ -273,6 +297,12 @@ export const FACTS = {
     F('ماذا ننظف بالفرشاة كل يوم؟', 'What do we brush every day?', ['tooth'], ['body'], 0, ['mouth', 'tongue']),
   ],
   transport: [
+    // مستوى متقدم (age 3): للمتوسط والصعب، مع جملة توضيح
+    F("أي مركبة تستطيع أن تبقى ثابتة في الهواء؟", "Which vehicle can stay still in the air?", ["helicopter"], ["airplane", "rocket", "ship", "bus", "train"], 3, [], ["الطائرة المروحية ترتفع بمراوحها الدوّارة، فتقف في الهواء وتهبط في مكان صغير", "A helicopter lifts up with spinning blades, so it can hover and land in a small space."]),
+    F("أي وسيلة تتحرك بلا وقود ولا كهرباء؟", "Which one moves without fuel or electricity?", ["bicycle"], ["car", "bus", "motorcycle", "airplane", "truck", "train", "rocket"], 3, [], ["الدراجة تتحرك بقوة أرجلنا، فلا تلوّث الهواء وتقوّي أجسامنا", "A bicycle moves with the power of our legs, so it keeps the air clean and makes us strong."]),
+    F("أي مركبة تخرج من الغلاف الجوي إلى الفضاء؟", "Which vehicle can leave the atmosphere and go to space?", ["rocket"], ["airplane", "helicopter", "ship", "train", "bus", "car"], 3, [], ["الصاروخ يحرق وقوداً كثيراً جداً، ليندفع بسرعة كبيرة إلى الفضاء", "A rocket burns lots of fuel to push itself very fast into space."]),
+    F("أي واحدة ثقيلة جداً لكنها تطفو على الماء؟", "Which one is very heavy but floats on water?", ["ship"], ["train", "car", "truck", "bus", "rocket", "airplane", "motorcycle"], 3, [], ["السفينة تطفو لأن شكلها الواسع يدفع كمية كبيرة من الماء", "A ship floats because its wide shape pushes away lots of water."]),
+    F("أي مركبة تحرث الأرض وتساعد المزارع؟", "Which vehicle plows the fields for the farmer?", ["tractor"], ["bus", "taxi", "ambulance", "police_car", "car", "motorcycle"], 3, [], ["الجرار الزراعي له عجلات كبيرة قوية، يجرّ المحراث في الحقول الطينية", "A tractor has big strong wheels to pull the plow through muddy fields."]),
     F('أي واحدة تطير في السماء؟', 'Which one flies in the sky?', ['airplane', 'helicopter', 'rocket'], ['transport']),
     F('أي واحدة تسير في البحر؟', 'Which one sails on the sea?', ['ship', 'boat'], ['transport']),
     F('أي واحدة تسير على سكة حديد؟', 'Which one runs on rails?', ['train'], ['transport']),
@@ -284,6 +314,11 @@ export const FACTS = {
     F('أي واحدة تنقل الكثير من الركاب في المدينة؟', 'Which one carries many people around the city?', ['bus'], ['transport'], 1, ['train', 'airplane', 'ship']),
   ],
   home: [
+    // مستوى متقدم (age 3): للمتوسط والصعب، مع جملة توضيح
+    F("أي شيء يعمل بالكهرباء؟", "Which one works with electricity?", ["tv", "lamp"], ["chair", "bed", "book", "spoon", "cup", "ball", "umbrella", "door", "sofa", "pencil"], 3, [], ["التلفاز والمصباح يعملان بالكهرباء، ولا نلمس المقابس أبداً", "TVs and lamps work with electricity. Never touch the sockets!"]),
+    F("أي شيء يزيل الجراثيم عن أيدينا؟", "Which one removes germs from our hands?", ["soap"], ["spoon", "cup", "teddy", "book", "pencil", "ball", "umbrella", "gift"], 3, [], ["نغسل أيدينا بالصابون عشرين ثانية لنقضي على الجراثيم", "We wash our hands with soap for twenty seconds to get rid of germs."]),
+    F("أي شيء مصنوع من مادة لا ينفذ منها الماء؟", "Which one is made so that water cannot pass through?", ["umbrella"], ["book", "teddy", "pencil", "socks", "shirt", "scarf", "gift", "bed"], 3, [], ["المظلة مصنوعة من قماش خاص لا ينفذ منه الماء، فتحمينا من المطر", "An umbrella is made of special waterproof cloth, so it keeps us dry in the rain."]),
+    F("أي شيء له عقربان يدوران؟", "Which one has two hands that go round?", ["clock"], ["lamp", "tv", "chair", "door", "cup", "book", "key"], 3, [], ["في الساعة عقرب قصير للساعات، وعقرب طويل للدقائق", "A clock has a short hand for the hours and a long hand for the minutes."]),
     F('أين ننام؟', 'Where do we sleep?', ['bed'], ['furniture'], 0, ['sofa']),
     F('على ماذا نجلس؟', 'What do we sit on?', ['chair'], ['furniture'], 0, ['sofa', 'bed', 'bathtub']),
     F('ماذا نلبس في أقدامنا؟', 'What do we wear on our feet?', ['shoe'], ['clothes'], 0, ['socks']),
@@ -302,6 +337,11 @@ export const FACTS = {
     F('ماذا يخبرنا بالوقت؟', 'What tells us the time?', ['clock'], ['furniture'], 1),
   ],
   job: [
+    // مستوى متقدم (age 3): للمتوسط والصعب، مع جملة توضيح
+    F("من يلبس بدلة فيها أكسجين ليعمل حيث لا يوجد هواء؟", "Who wears a suit with oxygen to work where there is no air?", ["astronaut"], ["doctor", "teacher", "chef", "farmer", "pilot", "painter", "programmer", "mechanic"], 3, [], ["في الفضاء لا يوجد هواء، فيلبس رائد الفضاء بدلة فيها أكسجين", "There is no air in space, so astronauts wear suits with oxygen."]),
+    F("من يكتب الأوامر التي تشغّل الحاسوب والتطبيقات؟", "Who writes the instructions that run computers and apps?", ["programmer"], ["doctor", "teacher", "chef", "farmer", "painter", "builder", "police"], 3, [], ["المبرمج يكتب الأوامر بلغة يفهمها الحاسوب، ومبرمج صنع هذه اللعبة!", "Programmers write instructions in a language computers understand. A programmer made this game!"]),
+    F("من يتواصل مع برج المراقبة قبل الإقلاع؟", "Who talks to the control tower before take-off?", ["pilot"], ["chef", "farmer", "teacher", "painter", "doctor", "mechanic", "builder"], 3, [], ["الطيار يأخذ الإذن من برج المراقبة، حتى لا تقترب الطائرات من بعضها", "Pilots get permission from the control tower so planes stay safely apart."]),
+    F("من يستخدم المجهر ليرى أشياء صغيرة جداً؟", "Who uses a microscope to see tiny things?", ["scientist"], ["chef", "farmer", "pilot", "painter", "builder", "police", "firefighter"], 3, [], ["المجهر يكبّر الأشياء مئات المرات، فيرى العالِم الجراثيم والخلايا", "A microscope makes things look hundreds of times bigger, so scientists can see germs and cells."]),
     F('من يعالج المرضى؟', 'Who helps sick people get better?', ['doctor'], ['job']),
     F('من يعلّمنا في المدرسة؟', 'Who teaches us at school?', ['teacher'], ['job']),
     F('من يطفئ النار؟', 'Who puts out fires?', ['firefighter'], ['job']),
@@ -317,6 +357,15 @@ export const FACTS = {
     F('من يصنع البرامج على الحاسوب؟', 'Who writes computer programs?', ['programmer'], ['job'], 1, ['scientist']),
   ],
   nature: [
+    // مستوى متقدم (age 3): للمتوسط والصعب، مع جملة توضيح
+    F("أي واحد من هذه نجم؟", "Which one of these is a star?", ["sun"], ["moon", "earth", "cloud", "rainbow", "mountain", "volcano"], 3, [], ["الشمس نجم، وهي أقرب النجوم إلينا، لذلك نراها كبيرة ومضيئة", "The Sun is a star. It is the closest star to us, so it looks big and bright."]),
+    F("أي واحد لا يضيء بنفسه بل يعكس ضوء الشمس؟", "Which one does not make its own light but reflects sunlight?", ["moon"], ["sun", "fire", "lightning", "volcano", "starn"], 3, [], ["القمر لا يضيء بنفسه، بل يعكس ضوء الشمس مثل المرآة", "The Moon does not make light. It reflects sunlight like a mirror."]),
+    F("أي واحد يتكوّن عندما يمر ضوء الشمس في قطرات المطر؟", "Which one forms when sunlight shines through raindrops?", ["rainbow"], ["cloud", "snow", "lightning", "moon", "tree", "flower", "mountain"], 3, [], ["ضوء الشمس فيه كل الألوان، وقطرات المطر تفرّقها فيظهر قوس قزح", "Sunlight has all the colors in it. Raindrops spread them out into a rainbow."]),
+    F("أي واحد يتكوّن من بخار الماء المتجمع في السماء؟", "Which one is made of water vapor gathered in the sky?", ["cloud"], ["sun", "moon", "rainbow", "lightning", "mountain", "tree"], 3, [], ["حرارة الشمس تبخّر الماء، فيصعد ويتجمع غيوماً، ثم ينزل مطراً", "The Sun heats water into vapor. It rises, gathers into clouds, then falls as rain."]),
+    F("أي نبات يخزّن الماء في ساقه ليعيش في الصحراء؟", "Which plant stores water in its stem to live in the desert?", ["cactus"], ["tree", "flower", "lettuce", "broccoli", "corn", "carrot"], 3, [], ["الصبار يخزّن الماء في ساقه السميكة، وأشواكه تمنع الحيوانات من أكله", "A cactus stores water in its thick stem, and its spines stop animals from eating it."]),
+    F("أي واحد نراه قبل أن نسمع صوت الرعد؟", "Which one do we see before we hear thunder?", ["lightning"], ["snow", "rainbow", "sun", "moon", "volcano", "tree"], 3, [], ["نرى البرق أولاً ثم نسمع الرعد، لأن الضوء أسرع من الصوت", "We see lightning first and hear thunder later, because light is faster than sound."]),
+    F("أي واحد يخرج منه صخر منصهر اسمه الحمم؟", "Which one sends out melted rock called lava?", ["volcano"], ["mountain", "sea", "cloud", "tree", "sun"], 3, [], ["تحت الأرض صخور ذائبة حارة جداً، تخرج من فوهة البركان حمماً", "Deep underground there is very hot melted rock. It comes out of a volcano as lava."]),
+    F("أي واحد يدور حول الأرض؟", "Which one goes around the Earth?", ["moon"], ["sun", "starn", "cloud", "rainbow", "volcano"], 3, [], ["القمر يدور حول الأرض مرة كل شهر تقريباً، والأرض تدور حول الشمس مرة كل سنة", "The Moon goes around the Earth about once a month, and the Earth goes around the Sun once a year."]),
     F('ماذا نرى في السماء في الليل؟', 'What do we see in the sky at night?', ['moon', 'starn'], ['nature'], 0, ['cloud', 'lightning', 'rain', 'snow', 'fire', 'volcano', 'earth']),
     F('ماذا يضيء السماء في النهار؟', 'What lights up the sky in the day?', ['sun'], ['nature'], 0, ['lightning', 'fire', 'starn', 'moon', 'rainbow', 'volcano']),
     F('ماذا ينزل من الغيوم ويسقي النباتات؟', 'What falls from clouds and waters plants?', ['rain'], ['nature'], 0, ['snow', 'lightning', 'cloud', 'sea']),
