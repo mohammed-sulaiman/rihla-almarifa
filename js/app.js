@@ -445,7 +445,7 @@ function finishStage() {
   const spans = modalRoot.querySelectorAll('#srow span');
   for (let i = 0; i < stars; i++) setTimeout(() => { spans[i].classList.add('on'); sfx.star(i); }, 600 + i * 450);
   const praiseLine = lang === 'ar' ? msgs[stars][0] : msgs[stars][1];
-  setTimeout(() => speak(`${praiseLine} ${lang === 'ar' ? `حصلت على ${stars} ${stars === 1 ? 'نجمة' : 'نجوم'}` : `You got ${stars} star${stars > 1 ? 's' : ''}`}`, lang), 900);
+  setTimeout(() => speak(`${praiseLine} ${lang === 'ar' ? `حصلت على ${['', 'نجمة واحدة', 'نجمتين', 'ثلاث نجوم'][stars]}` : `You got ${stars} star${stars > 1 ? 's' : ''}`}`, lang), 900);
   const afterSticker = (fn) => () => {
     closeModal();
     if (newSticker) stickerModal(WORLDS[wi], lang, fn); else fn();
@@ -583,7 +583,14 @@ document.addEventListener('visibilitychange', () => {
 
 // ---------- عامل الخدمة (للعمل دون إنترنت) ----------
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
-  addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  addEventListener('load', () => navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((r) => r.update()).catch(() => {}));
+  // عند وصول نسخة جديدة: إعادة تحميل الصفحة تلقائياً (إلا أثناء اللعب، فتنتظر حتى العودة للخارطة)
+  let hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController) { hadController = true; return; }
+    const reload = () => (screen === 'quiz' ? setTimeout(reload, 2000) : location.reload());
+    reload();
+  });
 }
 
 startScreen();

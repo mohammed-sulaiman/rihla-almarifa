@@ -1,3 +1,4 @@
+import { vocalize } from './tashkeel.js';
 // المؤثرات الصوتية (مولّدة برمجياً) + الموسيقى + النطق الآلي
 let ctx = null;
 let master = null;
@@ -166,7 +167,9 @@ export function speak(text, lang = 'ar') {
     if (!settings.voice || !window.speechSynthesis || !text) return resolve();
     try {
       speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(text.replace(/[«»“”"]/g, ''));
+      let clean = text.replace(/[«»“”"–·]/g, ' ').replace(/\s+/g, ' ').trim();
+      if (lang === 'ar') clean = vocalize(clean);
+      const u = new SpeechSynthesisUtterance(clean);
       u.lang = lang === 'ar' ? 'ar-SA' : 'en-US';
       const v = bestVoice(lang);
       if (v) u.voice = v;
