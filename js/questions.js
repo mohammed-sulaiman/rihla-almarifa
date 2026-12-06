@@ -526,7 +526,7 @@ const G = {
     return {
       key: 'sd' + s.id, text: T(ctx.lang, 'كم ضلعاً لهذا الشكل؟', 'How many sides does this shape have?'),
       visual: { t: 'shape', id: s.id, color: pick(SHAPE_COLORS) },
-      options: build(numOpt(s.sides, ctx.lang, true), wrong.map(w => numOpt(w, ctx.lang, false))), answer: String(s.sides), av: NUM_V[s.sides],
+      options: build(numOpt(s.sides, ctx.lang, true), wrong.map(w => numOpt(w, ctx.lang, false))), answer: numWord(s.sides, ctx.lang), av: NUM_V[s.sides],
       ex: T(ctx.lang, 'نعدّ الأضلاع: ', "Let's count the sides: ") + Array.from({ length: s.sides }, (_, i) => i + 1).join(T(ctx.lang, '، ', ', ')),
       exv: 'نَعُدُّ الأَضْلَاعَ: ' + Array.from({ length: s.sides }, (_, i) => NUM_V[i + 1]).join('، '),
     };
@@ -730,7 +730,7 @@ const G = {
       text: T(ctx.lang, `كم ${corner ? 'زاوية' : 'ضلعاً'} ل${s.arDef.slice(1)}؟`, `How many ${corner ? 'corners' : 'sides'} does a ${s.en} have?`),
       sv: `كَمْ ${corner ? 'زَاوِيَةً' : 'ضِلْعًا'} ${SH_LI[s.id]}؟`,
       visual: { t: 'word', v: nm(s, ctx.lang) },
-      options: build(numOpt(s.sides, ctx.lang, true), wrong.map(w => numOpt(w, ctx.lang, false))), answer: String(s.sides), av: NUM_V[s.sides],
+      options: build(numOpt(s.sides, ctx.lang, true), wrong.map(w => numOpt(w, ctx.lang, false))), answer: numWord(s.sides, ctx.lang), av: NUM_V[s.sides],
       ex: T(ctx.lang, `ل${s.arDef.slice(1)} ${s.sides} أضلاع و${s.sides} زوايا`, `A ${s.en} has ${s.sides} sides and ${s.sides} corners.`),
       exv: `${withCase(SH_LI[s.id], "ِ")} ${SIDES_V[s.sides]}، وَ${CORNERS_V[s.sides]}`,
     };
@@ -762,24 +762,56 @@ const G = {
     return {
       key, text: T(ctx.lang, 'كم ضلعاً في هذه الأشكال معاً؟', 'How many sides do these shapes have altogether?'), sv: 'كَمْ ضِلْعًا فِي هَذِهِ الأَشْكَالِ مَعًا؟',
       visual: { t: 'shapes', sum: 1, v: parts.map((x, i) => ({ id: x.id, color: cols[i] })) },
-      options: build(numOpt(sum, ctx.lang, true), nearNumbers(sum, ctx.n - 1, 4, 20).map(w => numOpt(w, ctx.lang, false))), answer: String(sum), av: NUM_V[sum],
+      options: build(numOpt(sum, ctx.lang, true), nearNumbers(sum, ctx.n - 1, 4, 20).map(w => numOpt(w, ctx.lang, false))), answer: numWord(sum, ctx.lang), av: NUM_V[sum],
       ex: `${parts.map(x => x.sides).join(' + ')} = ${sum}`,
       exv: `${parts.map(x => NUM_V[x.sides]).join(' زَائِدْ ')}، يُسَاوِي ${numAcc(sum)}`,
     };
   },
 
-  // كم مثلثاً في الصورة؟ — بين أشكال مختلطة
+  // كم مثلثاً في الصورة؟ — في المستوى الأعلى: شكل ولون معاً، أو «كم شكلاً له أربعة أضلاع؟»
   shapeCount(ctx) {
+    const mode = ctx.x >= 2 ? pick(['color', 'four', 'four']) : 'plain';
+    if (mode === 'four') {
+      const four = ['square', 'rectangle', 'diamond'], rest = ['triangle', 'circle', 'pentagon', 'hexagon', 'star', 'heart', 'oval'];
+      const n = 2 + rnd(5);
+      if (ctx.used.has('s4' + n)) return null;
+      const items = shuffle([...Array.from({ length: n }, () => pick(four)), ...Array.from({ length: 10 - n }, () => pick(rest))]).map(id => ({ id, color: pick(SHAPE_COLORS) }));
+      return {
+        key: 's4' + n, text: T(ctx.lang, 'كم شكلاً له أربعة أضلاع؟', 'How many shapes have four sides?'), sv: 'كَمْ شَكْلًا لَهُ أَرْبَعَةُ أَضْلَاعْ؟',
+        visual: { t: 'shapes', v: items },
+        options: build(numOpt(n, ctx.lang, true), nearNumbers(n, ctx.n - 1, 0, 10).map(w => numOpt(w, ctx.lang, false))), answer: numWord(n, ctx.lang), av: NUM_V[n],
+        ex: T(ctx.lang, `المربع والمستطيل والمعيّن لكلٍّ منها أربعة أضلاع: عددها ${n}`, `Squares, rectangles and diamonds have four sides: ${n}`),
+        exv: `المُرَبَّعُ وَالمُسْتَطِيلُ وَالمُعَيَّنُ، لِكُلٍّ مِنْهَا أَرْبَعَةُ أَضْلَاعْ: عَدَدُهَا ${NUM_V[n]}`,
+      };
+    }
     const set = ['circle', 'triangle', 'square', 'star', 'heart', 'hexagon'];
     const t = pick(set);
-    const n = 1 + rnd(5);
+    const n = 1 + rnd(mode === 'color' ? 4 : 5);
+    if (mode === 'color') {
+      const cs = ['red', 'blue', 'yellow', 'green'], c = pick(cs);
+      if (ctx.used.has('sk' + t + c + n)) return null;
+      const hex = (id) => COLOR[id].hex;
+      // مشتّتات: الشكل نفسه بألوان أخرى + أشكال أخرى باللون نفسه
+      const dis = [...Array.from({ length: 3 }, () => ({ id: t, color: hex(pick(cs.filter(x => x !== c))) })),
+        ...Array.from({ length: 3 }, () => ({ id: pick(set.filter(x => x !== t)), color: hex(c) })),
+        ...Array.from({ length: Math.max(1, 5 - n) }, () => ({ id: pick(set.filter(x => x !== t)), color: hex(pick(cs.filter(x => x !== c))) }))];
+      const items = shuffle([...Array.from({ length: n }, () => ({ id: t, color: hex(c) })), ...dis]);
+      const fem = t === 'circle' || t === 'star';
+      const adj = fem ? { red: ['حمراء', 'حَمْرَاءَ'], blue: ['زرقاء', 'زَرْقَاءَ'], yellow: ['صفراء', 'صَفْرَاءَ'], green: ['خضراء', 'خَضْرَاءَ'] }[c]
+        : { red: ['أحمر', 'أَحْمَرَ'], blue: ['أزرق', 'أَزْرَقَ'], yellow: ['أصفر', 'أَصْفَرَ'], green: ['أخضر', 'أَخْضَرَ'] }[c];
+      return {
+        key: 'sk' + t + c + n, text: T(ctx.lang, `كم ${SH_ACC[t][0]} ${adj[0]} في الصورة؟`, `How many ${c} ${SHAPE[t].en}s are there?`), sv: `كَمْ ${SH_ACC[t][1]} ${adj[1]} فِي الصُّورَةْ؟`,
+        visual: { t: 'shapes', v: items },
+        options: build(numOpt(n, ctx.lang, true), nearNumbers(n, ctx.n - 1, 0, 9).map(w => numOpt(w, ctx.lang, false))), answer: numWord(n, ctx.lang), av: NUM_V[n],
+      };
+    }
     if (ctx.used.has('sh' + t + n)) return null;
     const others = Array.from({ length: Math.max(3, 9 - n) }, () => pick(set.filter(x => x !== t)));
     const items = shuffle([...Array(n).fill(t), ...others]).map(id => ({ id, color: pick(SHAPE_COLORS) }));
     return {
       key: 'sh' + t + n, text: T(ctx.lang, `كم ${SH_ACC[t][0]} في الصورة؟`, `How many ${SHAPE[t].en}s are there?`), sv: `كَمْ ${SH_ACC[t][1]} فِي الصُّورَةْ؟`,
       visual: { t: 'shapes', v: items },
-      options: build(numOpt(n, ctx.lang, true), nearNumbers(n, ctx.n - 1, 0, 9).map(w => numOpt(w, ctx.lang, false))), answer: String(n), av: NUM_V[n],
+      options: build(numOpt(n, ctx.lang, true), nearNumbers(n, ctx.n - 1, 0, 9).map(w => numOpt(w, ctx.lang, false))), answer: numWord(n, ctx.lang), av: NUM_V[n],
     };
   },
 
