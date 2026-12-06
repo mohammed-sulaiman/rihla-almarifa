@@ -125,21 +125,6 @@ const G = {
     };
   },
 
-  sound(ctx) {
-    const pool = ITEMS.filter(i => i.sound && !ctx.used.has(i.id));
-    if (!pool.length) return null;
-    const it = pick(pool);
-    const s = it.sound[ctx.lang === 'ar' ? 0 : 1];
-    const wrong = sample(itemsIn(['animal']).filter(i => i.id !== it.id && !(i.id === 'chicken' && it.id === 'rooster')), ctx.n - 1);
-    return {
-      key: it.id,
-      text: T(ctx.lang, `من يقول: «${s}»؟`, `Who says “${s}”?`),
-      sv: `مَنْ يَقُولُ: ${s}؟`,
-      options: build(emojiOpt(it, ctx.lang, true), wrong.map(w => emojiOpt(w, ctx.lang, false))),
-      answer: nm(it, ctx.lang), av: itemV(it.id).v,
-    };
-  },
-
   fact(ctx, { key }) {
     const facts = FACTS[key].filter(f => f.age <= ctx.age && !ctx.used.has('f:' + f.en));
     if (!facts.length) return null;
@@ -541,9 +526,9 @@ export const WORLDS = [
   {
     id: 'animals', icon: '🐾', ar: 'عالم الحيوانات', en: 'Animals', color: '#22c55e', bg: '#dcfce7', deco: ['🌳', '🌿', '🍄', '🌴'], sticker: '🦁',
     pools: [
-      [[['find', A(['animal'])]], [['find', A(['animal'])], ['sound']], [['sound'], ['fact', { key: 'animal' }], ['find', A(['animal'])]]],
-      [[['find', A(['animal'])], ['sound']], [['sound'], ['fact', { key: 'animal' }]], [['fact', { key: 'animal' }], ['oddOne', { groups: [['animal']] }], ['find', A(['animal'])]]],
-      [[['whatIs', A(['animal'])], ['sound'], ['fact', { key: 'animal' }]], [['fact', { key: 'animal' }], ['oddOne', { groups: [['animal']] }], ['wordToPic', A(['animal'])]], [['fact', { key: 'animal' }], ['whatIs', A(['animal'])], ['firstLetter', A(['animal'])]]],
+      [[['find', A(['animal'])]], [['find', A(['animal'])], ['fact', { key: 'animal' }]], [['fact', { key: 'animal' }], ['find', A(['animal'])]]],
+      [[['find', A(['animal'])]], [['fact', { key: 'animal' }], ['find', A(['animal'])]], [['fact', { key: 'animal' }], ['oddOne', { groups: [['animal']] }], ['find', A(['animal'])]]],
+      [[['whatIs', A(['animal'])], ['fact', { key: 'animal' }]], [['fact', { key: 'animal' }], ['oddOne', { groups: [['animal']] }], ['wordToPic', A(['animal'])]], [['fact', { key: 'animal' }], ['whatIs', A(['animal'])], ['firstLetter', A(['animal'])]]],
     ],
   },
   {
