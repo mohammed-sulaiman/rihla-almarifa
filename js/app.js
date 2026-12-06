@@ -202,7 +202,7 @@ function mapScreen(lang, justUnlocked = -1) {
         const unl = isUnlocked(p, lang, g);
         const cls = !unl ? 'locked' : st ? 'done' : 'current';
         const starHtml = unl && st ? `<span class="node-stars">${[1, 2, 3].map(i => `<span class="${i <= st ? '' : 'off'}">⭐</span>`).join('')}</span>` : '';
-        html += `<button class="node ${cls} ${g === justUnlocked ? 'just-unlocked' : ''}" data-g="${g}" style="left:${x}px;top:${y}px;--wc:${w.color}">${unl ? fmtN(g + 1, 'ar') : '🔒'}${starHtml}</button>`;
+        html += `<button class="node ${cls} ${g === justUnlocked ? 'just-unlocked' : ''}" data-g="${g}" style="left:${x}px;top:${y}px;--wc:${w.color}">${unl ? fmtN(g + 1, lang) : '🔒'}${starHtml}</button>`;
         if (g === cur && unl) html += `<span class="player emo" style="left:${x}px;top:${y}px">${p.avatar}</span>`;
         // زينة
         const dx = x < W / 2 ? W * (0.78 + Math.random() * 0.1) : W * (0.12 + Math.random() * 0.1);
@@ -262,7 +262,7 @@ function startStage(lang, g) {
       <div class="quiz-top">
         <button class="icon-btn" id="close">✖️</button>
         <div class="progress"><i id="bar" style="width:0%"></i></div>
-        <span class="pill" style="--wc:${w.color}"><span class="emo">${w.icon}</span>${fmtN(g + 1, 'ar')}</span>
+        <span class="pill" style="--wc:${w.color}"><span class="emo">${w.icon}</span>${fmtN(g + 1, lang)}</span>
       </div>
       <div class="quiz-body" dir="${lang === 'ar' ? 'rtl' : 'ltr'}" lang="${lang}">
         <div class="prompt"><div class="mascot emo" id="mascot">🦉</div><div class="bubble" id="bubble"></div></div>
@@ -275,8 +275,9 @@ function startStage(lang, g) {
 }
 
 function confirmQuit() {
-  modal(`<div class="sticker-big" style="font-size:80px">🦉</div><h2>هل تريد الخروج؟</h2><p>ستخسر تقدمك في هذه المرحلة</p>
-    <div class="modal-actions"><button class="btn green" data-close>أكمل اللعب</button><button class="btn red" id="quit">خروج</button></div>`, true);
+  const L = (ar, en) => (game.lang === 'ar' ? ar : en);
+  modal(wrapLang(game.lang, `<div class="sticker-big" style="font-size:80px">🦉</div><h2>${L('هل تريد الخروج؟', 'Leave this level?')}</h2><p>${L('ستخسر تقدمك في هذه المرحلة', 'You will lose your progress in this level')}</p>
+    <div class="modal-actions"><button class="btn green" data-close>${L('أكمل اللعب', 'Keep playing')}</button><button class="btn red" id="quit">${L('خروج', 'Leave')}</button></div>`), true);
   on('#quit', () => { closeModal(); mapScreen(game.lang); }, modalRoot);
 }
 
@@ -430,16 +431,17 @@ function finishStage() {
   confetti();
   const msgs = { 3: ['مذهل! أداء كامل!', 'Perfect!'], 2: ['أحسنت! عمل رائع!', 'Great work!'], 1: ['جيد! تستطيع أن تحصل على نجوم أكثر!', 'Good job! Try for more stars!'] };
   const isLast = g >= TOTAL - 1;
-  modal(`
+  const L = (ar, en) => (lang === 'ar' ? ar : en);
+  modal(wrapLang(lang, `
     <div style="font-size:70px" class="emo">${p.avatar}</div>
-    <h2>${msgs[stars][0]}</h2>
+    <h2>${L(msgs[stars][0], msgs[stars][1])}</h2>
     <div class="stars-row" id="srow"><span>⭐</span><span>⭐</span><span>⭐</span></div>
-    <p>أجبت عن ${fmtN(qs.length, 'ar')} أسئلة ${mistakes ? `– محاولات خاطئة: ${fmtN(mistakes, 'ar')}` : '– بدون أي خطأ! 🎯'}</p>
+    <p>${L(`أجبت عن ${fmtN(qs.length, 'ar')} أسئلة`, `You answered ${qs.length} questions`)} ${mistakes ? L(`– محاولات خاطئة: ${fmtN(mistakes, 'ar')}`, `– wrong tries: ${mistakes}`) : L('– بدون أي خطأ! 🎯', '– no mistakes! 🎯')}</p>
     <div class="modal-actions">
-      <button class="btn white small" id="again">🔁 إعادة</button>
-      <button class="btn blue small" id="map">🗺️ الخارطة</button>
-      ${!isLast ? '<button class="btn green" id="next">التالي ▶</button>' : ''}
-    </div>`);
+      <button class="btn white small" id="again">🔁 ${L('إعادة', 'Again')}</button>
+      <button class="btn blue small" id="map">🗺️ ${L('الخارطة', 'Map')}</button>
+      ${!isLast ? `<button class="btn green" id="next">${L('التالي ▶', 'Next ▶')}</button>` : ''}
+    </div>`));
   const spans = modalRoot.querySelectorAll('#srow span');
   for (let i = 0; i < stars; i++) setTimeout(() => { spans[i].classList.add('on'); sfx.star(i); }, 600 + i * 450);
   const praiseLine = lang === 'ar' ? msgs[stars][0] : msgs[stars][1];
@@ -456,9 +458,10 @@ function finishStage() {
 function stickerModal(w, lang, then) {
   sfx.unlock();
   confetti();
-  modal(`<span class="sticker-big">${w.sticker}</span><h2>ملصق جديد!</h2>
-    <p>أكملت «${lang === 'ar' ? w.ar : w.en}» وحصلت على ملصق لألبومك</p>
-    <div class="modal-actions"><button class="btn green big" id="ok">رائع! 🎉</button></div>`);
+  const L = (ar, en) => (lang === 'ar' ? ar : en);
+  modal(wrapLang(lang, `<span class="sticker-big">${w.sticker}</span><h2>${L('ملصق جديد!', 'New sticker!')}</h2>
+    <p>${L(`أكملت «${w.ar}» وحصلت على ملصق لألبومك`, `You finished “${w.en}” and won a sticker for your album`)}</p>
+    <div class="modal-actions"><button class="btn green big" id="ok">${L('رائع! 🎉', 'Yay! 🎉')}</button></div>`));
   speak(lang === 'ar' ? 'رائع! حصلت على ملصق جديد' : 'Awesome! You got a new sticker!', lang);
   on('#ok', () => { closeModal(); then(); }, modalRoot);
 }
@@ -540,6 +543,7 @@ function confirmBox(title, text, yes) {
 }
 
 // ---------- النوافذ والاحتفالات ----------
+const wrapLang = (lang, html) => (lang === 'ar' ? html : `<div dir="ltr" lang="en">${html}</div>`);
 function modal(html, closable = false) {
   modalRoot.dataset.closable = closable ? '1' : '0';
   modalRoot.innerHTML = `<div class="modal-back"><div class="modal">${html}</div></div>`;
