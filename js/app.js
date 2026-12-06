@@ -1,7 +1,7 @@
 import { AVATARS, AGES, PRAISE, TRY_AGAIN } from './data.js';
 import { PHRASE_V, FEM } from './ar-speech.js';
 import { WORLDS, STAGES_PER_WORLD, makeStage, shapeSVG, pick, rnd } from './questions.js';
-import { sfx, speak, stopSpeech, startMusic, stopMusic, unlockAudio, configureAudio, hasVoice } from './audio.js';
+import { sfx, speak, stopSpeech, startMusic, stopMusic, unlockAudio, configureAudio, hasVoice, voiceList } from './audio.js';
 
 // ---------- الحالة والتخزين ----------
 const KEY = 'rihla-v1';
@@ -175,7 +175,10 @@ function homeScreen(greet = false) {
   on('#back', profilesScreen);
   on('#settings', settingsScreen);
   on('#album', albumScreen);
-  on('.section-btn', (e, el) => { sfx.whoosh(); mapScreen(el.dataset.lang); });
+  on('.section-btn', (e, el) => {
+    sfx.whoosh(); mapScreen(el.dataset.lang);
+    if (store.settings.voice && !voiceWarned[el.dataset.lang] && !hasVoice(el.dataset.lang)) { voiceWarned[el.dataset.lang] = 1; voiceHelp(el.dataset.lang); }
+  });
   if (greet) speak(`مَرْحَبًا يَا ${p.name}! ${gv('ماذا تريد أن تتعلم اليوم؟')}`, 'ar');
 }
 
@@ -518,6 +521,7 @@ function settingsScreen() {
           <div class="set-row"><span>🔢 شكل الأرقام<small>في القسم العربي</small></span><div class="seg" data-seg="digits">
             <button data-v="eastern" class="${s.digits === 'eastern' ? 'sel' : ''}">١٢٣</button><button data-v="western" class="${s.digits === 'western' ? 'sel' : ''}">123</button></div></div>
           ${noAr || noEn ? `<div class="note">⚠️ لم يُعثر على صوت ${noAr ? 'عربي' : ''}${noAr && noEn ? ' و' : ''}${noEn ? 'إنجليزي' : ''} في هذا الجهاز. يمكنك تثبيته من إعدادات الجهاز: <b>تحويل النص إلى كلام</b> (أندرويد) أو <b>الإعدادات ← تسهيلات الاستخدام ← المحتوى المنطوق</b> (آيفون).</div>` : ''}
+          <div class="hint-text" style="font-size:13px;direction:ltr;text-align:center">${voiceList()}</div>
           <div style="text-align:center;margin-top:10px"><button class="btn small white" id="test">🔊 تجربة الصوت</button></div>
         </div>
         ${p ? `<div class="card" style="margin-top:16px">
@@ -554,6 +558,23 @@ function confirmBox(title, text, yes) {
     const v = $('#pg', modalRoot).value.replace(/[٠-٩]/g, d => EAST.indexOf(d));
     if (+v === a * b) { closeModal(); yes(); } else { sfx.wrong(); $('#pg', modalRoot).style.borderColor = 'var(--red)'; }
   }, modalRoot);
+}
+
+// ---------- تنبيه عند غياب صوت اللغة في الجهاز ----------
+const voiceWarned = {};
+function voiceHelp(lang) {
+  const n = lang === 'ar' ? 'العربي' : 'الإنجليزي';
+  const L = lang === 'ar' ? 'العربية' : 'الإنجليزية';
+  modal(`<div class="emo" style="font-size:64px">🔇</div>
+    <h2>لا يوجد صوت ${n.slice(2)} في هذا الجهاز</h2>
+    <p style="text-align:right;line-height:1.7">التطبيق يستخدم أصوات الجهاز للنطق. لتثبيت الصوت ${n}:</p>
+    <div class="note" style="text-align:right">
+      <b>أندرويد:</b> الإعدادات ← ابحث عن «تحويل النص إلى كلام» ← اختر المحرك <b>Google</b> ← ⚙️ ← <b>تثبيت بيانات الصوت</b> ← ${L} ← تنزيل.<br>
+      <small>(في سامسونج: الإدارة العامة ← تحويل النص إلى كلام ← المحرك المفضّل: Google)</small><br><br>
+      <b>آيفون:</b> الإعدادات ← تسهيلات الاستخدام ← المحتوى المنطوق ← الأصوات ← ${L} ← تنزيل صوت.
+    </div>
+    <p class="hint-text">بعد التثبيت أغلق التطبيق وافتحه من جديد. يُفضّل استخدام متصفح Chrome على أندرويد وSafari على آيفون.</p>
+    <button class="btn" data-close>حسناً</button>`, true);
 }
 
 // ---------- النوافذ والاحتفالات ----------

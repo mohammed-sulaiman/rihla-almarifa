@@ -160,6 +160,7 @@ function bestVoice(lang) {
 }
 
 export function hasVoice(lang) { loadVoices(); return !!bestVoice(lang); }
+export function voiceList() { loadVoices(); const f = (l) => (bestVoice(l)?.name || '—'); return `🗣️ AR: ${f('ar')} | EN: ${f('en')}`; }
 
 export function speak(text, lang = 'ar') {
   return new Promise((resolve) => {
