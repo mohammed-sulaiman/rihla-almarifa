@@ -69,8 +69,30 @@ const arLetterV = (c) => (c === 'ة' ? 'التَّاءُ المَرْبُوطَ�
 // أخطاء إملائية قريبة من الكلمة الصحيحة
 const AR_SIM = { 'ب': 'تث', 'ت': 'ثطب', 'ث': 'تس', 'ج': 'حخ', 'ح': 'جخه', 'خ': 'حج', 'د': 'ذض', 'ذ': 'دزظ', 'ر': 'ز', 'ز': 'رذ', 'س': 'شصث', 'ش': 'س', 'ص': 'ضس', 'ض': 'صد', 'ط': 'ظت', 'ظ': 'طذ', 'ع': 'غأ', 'غ': 'ع', 'ف': 'ق', 'ق': 'فك', 'ك': 'ق', 'ة': 'ته', 'ه': 'ةح', 'أ': 'اع', 'إ': 'ا', 'ي': 'ى', 'ى': 'ا' };
 const REAL_WORDS = new Set([...ITEMS.flatMap(i => [i.ar, i.en]), ...COLORS.flatMap(c => [c.ar, c.en]),
-  'فلافل', 'قلم', 'علم', 'حلم', 'سمك', 'ملك', 'بحر', 'نهر', 'قمر', 'نمر', 'باب', 'ناب', 'شمس', 'رمل', 'جمل', 'حمل', 'بيت', 'زيت', 'توت', 'حوت',
+  'فلافل', 'ورد', 'وريد', 'بين', 'بن', 'بنى', 'ثني', 'تين', 'حمر', 'أحمد', 'أخضر', 'زرق', 'صفر', 'سود', 'بيض', 'رماد', 'خضر', 'قلم', 'علم', 'حلم', 'سمك', 'ملك', 'بحر', 'نهر', 'قمر', 'نمر', 'باب', 'ناب', 'شمس', 'رمل', 'جمل', 'حمل', 'بيت', 'زيت', 'توت', 'حوت',
   'bear', 'bare', 'pear', 'peer', 'cat', 'cut', 'cot', 'bat', 'hat', 'dog', 'dig', 'bus', 'bud', 'sun', 'son']);
+const colOpt = (cc, lang, ok) => ({ kind: 'color', value: cc.hex, label: nm(cc, lang), correct: ok, key: cc.id });
+const RECALL = ['banana', 'orange', 'strawberry', 'lemon', 'cherry', 'carrot', 'cucumber', 'eggplant', 'broccoli', 'lettuce', 'corn',
+  'garlic', 'elephant', 'frog', 'flamingo', 'firetruck', 'sun', 'cactus', 'coconut', 'tree', 'sea', 'cloud', 'lightning'];
+const RAINBOW = ['red', 'orange', 'yellow', 'green', 'blue', 'purple'];
+const LIGHTS = ['الأحمر: قف، والأصفر: استعد، والأخضر: انطلق', 'Red means stop, yellow means get ready, green means go.'];
+const LIGHTS_V = 'الأَحْمَرُ: قِفْ، وَالأَصْفَرُ: اسْتَعِدّْ، وَالأَخْضَرُ: انْطَلِقْ';
+const COLOR_FACTS = [
+  { id: 'stop', c: 'red', e: '🚦', ar: 'في إشارة المرور، أي لون يعني «قف»؟', en: 'At a traffic light, which color means stop?', sv: 'فِي إِشَارَةِ المُرُورِ، أَيُّ لَوْنٍ يَعْنِي: قِفْ؟', ex: LIGHTS, exv: LIGHTS_V },
+  { id: 'go', c: 'green', e: '🚦', ar: 'في إشارة المرور، أي لون يعني «انطلق»؟', en: 'At a traffic light, which color means go?', sv: 'فِي إِشَارَةِ المُرُورِ، أَيُّ لَوْنٍ يَعْنِي: انْطَلِقْ؟', ex: LIGHTS, exv: LIGHTS_V },
+  { id: 'ready', c: 'yellow', e: '🚦', ar: 'في إشارة المرور، أي لون يعني «استعد»؟', en: 'At a traffic light, which color means get ready?', sv: 'فِي إِشَارَةِ المُرُورِ، أَيُّ لَوْنٍ يَعْنِي: اسْتَعِدّْ؟', ex: LIGHTS, exv: LIGHTS_V, not: ['orange'] },
+  { id: 'banana', c: 'green', e: '🍌', ar: 'ما لون الموز قبل أن ينضج؟', en: 'What color is a banana before it is ripe?', sv: 'مَا لَوْنُ المَوْزِ قَبْلَ أَنْ يَنْضَجْ؟', ex: ['يكون الموز أخضر، ثم يصبح أصفر عندما ينضج', 'Bananas are green, then turn yellow when ripe.'], exv: 'يَكُونُ المَوْزُ أَخْضَرَ، ثُمَّ يُصْبِحُ أَصْفَرَ عِنْدَمَا يَنْضَجْ' },
+  { id: 'snow', c: 'white', e: '❄️', ar: 'ما لون الثلج؟', en: 'What color is snow?', sv: 'مَا لَوْنُ الثَّلْجْ؟', not: ['grey'] },
+  { id: 'milk', c: 'white', e: '🥛', ar: 'ما لون الحليب؟', en: 'What color is milk?', sv: 'مَا لَوْنُ الحَلِيبْ؟', not: ['grey'] },
+  { id: 'crow', c: 'black', ar: 'ما لون الغراب؟', en: 'What color is a crow?', sv: 'مَا لَوْنُ الغُرَابْ؟', not: ['grey', 'brown'] },
+  { id: 'coal', c: 'black', ar: 'ما لون الفحم؟', en: 'What color is coal?', sv: 'مَا لَوْنُ الفَحْمْ؟', not: ['grey', 'brown'] },
+  { id: 'night', c: 'black', e: '🌙', ar: 'ما لون السماء في منتصف الليل؟', en: 'What color is the sky at midnight?', sv: 'مَا لَوْنُ السَّمَاءِ فِي مُنْتَصَفِ اللَّيْلْ؟', not: ['blue', 'grey', 'purple'] },
+  { id: 'sky', c: 'blue', ar: 'ما لون السماء في النهار الصافي؟', en: 'What color is a clear daytime sky?', sv: 'مَا لَوْنُ السَّمَاءِ فِي النَّهَارِ الصَّافِي؟', not: ['grey', 'purple', 'white'] },
+  { id: 'leaves', c: 'green', ar: 'ما لون أوراق الشجر في الربيع؟', en: 'What color are tree leaves in spring?', sv: 'مَا لَوْنُ أَوْرَاقِ الشَّجَرِ فِي الرَّبِيعْ؟', not: ['yellow', 'brown', 'orange'] },
+  { id: 'blood', c: 'red', ar: 'ما لون الدم؟', en: 'What color is blood?', sv: 'مَا لَوْنُ الدَّمْ؟', not: ['pink', 'orange', 'brown'] },
+  { id: 'chick', c: 'yellow', e: '🐣', ar: 'ما لون الكتكوت الصغير غالباً؟', en: 'What color is a baby chick usually?', sv: 'مَا لَوْنُ الكَتْكُوتِ الصَّغِيرِ غَالِبًا؟', not: ['orange', 'white'] },
+];
+
 const NEAR = { blue: ['purple', 'grey'], purple: ['blue', 'pink'], pink: ['red', 'purple'], red: ['pink', 'orange'],
   orange: ['red', 'yellow', 'brown'], yellow: ['orange'], brown: ['orange'], grey: ['white', 'blue'], white: ['grey'] };
 const nearColor = (a, b) => (NEAR[a] || []).includes(b) || (NEAR[b] || []).includes(a);
@@ -625,7 +647,7 @@ const G = {
       options: build(emojiOpt(odd, ctx.lang, true), same.map(w => emojiOpt(w, ctx.lang, false))),
       answer: nm(odd, ctx.lang), av: itemV(odd.id).v,
       ex: T(ctx.lang, `لون ${def(odd)} ${O.ar}، ولون الباقي ${C.ar}`, `The ${odd.en} is ${O.en}; the rest are ${C.en}.`),
-      exv: `لَوْنُ ${withCase(itemV(odd.id).g, 'ِ')} ${withCase(colorV(odd.color), 'ُ')}، وَلَوْنُ البَاقِي ${colorV(c)}`,
+      exv: `لَوْنُ ${withCase(itemV(odd.id).g, 'ِ')} ${withCase(colorV(odd.color), colorV(odd.color).endsWith('ّ') ? 'ٌ' : 'ُ')}، وَلَوْنُ البَاقِي ${colorV(c)}`,
     };
   },
 
@@ -644,6 +666,105 @@ const G = {
       options: build(numOpt(n, ctx.lang, true), wrong.map(w => numOpt(w, ctx.lang, false))), answer: numWord(n, ctx.lang), av: NUM_V[n],
       ex: T(ctx.lang, `نعدّ: ${yes.map(i => i.ar).join('، ')} = ${n}`, `Count: ${yes.map(i => i.en).join(', ')} = ${n}`),
       exv: `نَعُدُّ: ${yes.map(i => itemV(i.id).v).join('، ')}: ${NUM_V[n]}`,
+    };
+  },
+
+  // ---- أسئلة ألوان للمستوى الأعلى: تحتاج تذكّراً أو قراءة أو تفكيراً ----
+  // ما لون الشيء؟ بلا صورة — من الذاكرة
+  colorRecall(ctx) {
+    // أشياء لونها ثابت فقط (السيارة والبالون والقميص... ألوانها كثيرة فلا تصلح بلا صورة)
+    const pool = RECALL.map(id => ITEM[id]).filter(i => i && i.color && !ctx.used.has('cr' + i.id));
+    const it = pick(pool);
+    if (!it) return null;
+    const c = COLOR[it.color];
+    const wrong = sample(COLORS.filter(x => x.id !== c.id && !nearColor(x.id, c.id)), ctx.n - 1);
+    return {
+      key: 'cr' + it.id, text: T(ctx.lang, `ما لون ${def(it)}؟`, `What color is the ${it.en}?`), sv: `مَا لَوْنُ ${itemV(it.id).g}؟`,
+      visual: { t: 'word', v: nm(it, ctx.lang) },
+      options: build(colOpt(c, ctx.lang, true), wrong.map(w => colOpt(w, ctx.lang, false))), answer: nm(c, ctx.lang), av: colorV(c.id),
+    };
+  },
+
+  // أي كلمة لونها مختلف؟ — أسماء مكتوبة بلا صور
+  oddColorWords(ctx) {
+    const q = G.oddColor(ctx);
+    if (!q) return null;
+    q.key = 'ow' + q.key.slice(2);
+    q.options = q.options.map(o => ({ kind: 'text', value: o.label, label: o.label, correct: o.correct, key: o.key }));
+    q.text = T(ctx.lang, 'أي كلمة لون صاحبها مختلف عن الباقي؟', 'Which word names a thing of a different color?');
+    q.sv = 'أَيُّ كَلِمَةٍ لَوْنُ صَاحِبِهَا مُخْتَلِفٌ عَنِ البَاقِي؟';
+    return q;
+  },
+
+  // الخلط بالعكس: الأحمر + ؟ = البرتقالي
+  colorMixRev(ctx) {
+    const m = pick(COLOR_MIX.filter(x => !ctx.used.has('mr' + x.r)));
+    if (!m) return null;
+    const [a, b, r] = Math.random() < 0.5 ? [m.a, m.b, m.r] : [m.b, m.a, m.r];
+    const A = COLOR[a], B = COLOR[b], Rc = COLOR[r];
+    const wrong = sample(COLORS.filter(c => ![a, b, r].includes(c.id)), ctx.n - 1);
+    return {
+      key: 'mr' + m.r,
+      text: T(ctx.lang, `نخلط ${A.arDef} مع أي لون لنحصل على ${Rc.arDef}؟`, `Mix ${A.en} with which color to get ${Rc.en}?`),
+      sv: `نَخْلِطُ ${withCase(colorDefV(a), 'َ')} مَعَ أَيِّ لَوْنٍ، لِنَحْصُلَ عَلَى ${colorDefV(r)}؟`,
+      visual: { t: 'mixr', a: A.hex, r: Rc.hex },
+      options: build(colOpt(B, ctx.lang, true), wrong.map(w => colOpt(w, ctx.lang, false))), answer: nm(B, ctx.lang), av: colorV(b),
+      ex: T(ctx.lang, `${A.arDef} مع ${B.arDef} يعطيان ${Rc.arDef}`, `${A.en} + ${B.en} = ${Rc.en}`),
+      exv: `${withCase(colorDefV(a), 'ُ')} مَعَ ${withCase(colorDefV(b), 'ِ')} يُعْطِيَانِ: ${colorDefV(r)}`,
+    };
+  },
+
+  // ترتيب ألوان قوس المطر
+  rainbow(ctx) {
+    const after = Math.random() < 0.6;
+    const i = after ? rnd(RAINBOW.length - 1) : 1 + rnd(RAINBOW.length - 1);
+    const c = RAINBOW[i], r = RAINBOW[after ? i + 1 : i - 1];
+    if (ctx.used.has('rb' + c + after)) return null;
+    const wrong = sample(COLORS.filter(x => x.id !== r && x.id !== c && (RAINBOW.includes(x.id) || Math.random() < 0.3)), ctx.n - 1);
+    return {
+      key: 'rb' + c + after,
+      text: T(ctx.lang, `ما اللون الذي يأتي ${after ? 'بعد' : 'قبل'} ${COLOR[c].arDef} في قوس المطر؟`, `In a rainbow, which color comes ${after ? 'after' : 'before'} ${COLOR[c].en}?`),
+      sv: `مَا اللَّوْنُ الَّذِي يَأْتِي ${after ? 'بَعْدَ' : 'قَبْلَ'} ${withCase(colorDefV(c), 'ِ')} فِي قَوْسِ المَطَرْ؟`,
+      visual: { t: 'emoji', v: '🌈' },
+      options: build(colOpt(COLOR[r], ctx.lang, true), wrong.map(w => colOpt(w, ctx.lang, false))), answer: nm(COLOR[r], ctx.lang), av: colorV(r),
+      ex: T(ctx.lang, `ألوان قوس المطر بالترتيب: ${RAINBOW.map(x => COLOR[x].ar).join('، ')}`, `Rainbow order: ${RAINBOW.map(x => COLOR[x].en).join(', ')}`),
+      exv: `أَلْوَانُ قَوْسِ المَطَرِ بِالتَّرْتِيبْ: ${RAINBOW.map(colorV).join('، ')}`,
+    };
+  },
+
+  // كم شيئاً لونه كذا أو كذا؟ — عدّ لونين معاً بين صور كثيرة
+  colorCount2(ctx) {
+    const colored = ITEMS.filter(i => i.color && !i.amb);
+    const cs = [...new Set(colored.map(i => i.color))].filter(x => colored.filter(i => i.color === x).length >= 2);
+    const c1 = pick(cs), c2 = pick(cs.filter(x => x !== c1 && !nearColor(x, c1)));
+    if (!c2) return null;
+    const n1 = 1 + rnd(Math.min(3, colored.filter(i => i.color === c1).length)), n2 = 1 + rnd(Math.min(3, colored.filter(i => i.color === c2).length));
+    const n = n1 + n2;
+    if (ctx.used.has('c2' + c1 + c2 + n)) return null;
+    const yes = [...sample(colored.filter(i => i.color === c1), n1), ...sample(colored.filter(i => i.color === c2), n2)];
+    const no = sample(colored.filter(i => ![c1, c2].includes(i.color) && !nearColor(i.color, c1) && !nearColor(i.color, c2)), Math.max(2, 9 - n));
+    const nom = (w) => withCase(w, w.endsWith('ّ') ? 'ٌ' : 'ُ');
+    return {
+      key: 'c2' + c1 + c2 + n,
+      text: T(ctx.lang, `كم شيئاً لونه ${COLOR[c1].ar} أو ${COLOR[c2].ar}؟`, `How many things are ${COLOR[c1].en} or ${COLOR[c2].en}?`),
+      sv: `كَمْ شَيْئًا لَوْنُهُ ${nom(colorV(c1))} أَوْ ${colorV(c2)}؟`,
+      visual: { t: 'emojis', v: shuffle([...yes, ...no]).map(i => i.e) },
+      options: build(numOpt(n, ctx.lang, true), nearNumbers(n, ctx.n - 1, 0, 10).map(w => numOpt(w, ctx.lang, false))), answer: numWord(n, ctx.lang), av: NUM_V[n],
+      ex: T(ctx.lang, `نعدّ: ${yes.map(i => i.ar).join('، ')} = ${n}`, `Count: ${yes.map(i => i.en).join(', ')} = ${n}`),
+      exv: `نَعُدُّ: ${yes.map(i => itemV(i.id).v).join('، ')}: ${NUM_V[n]}`,
+    };
+  },
+
+  // معلومات عن الألوان
+  colorFact(ctx) {
+    const f = pick(COLOR_FACTS.filter(x => !ctx.used.has('cf' + x.id)));
+    if (!f) return null;
+    const c = COLOR[f.c];
+    const wrong = sample(COLORS.filter(x => x.id !== f.c && !(f.not || []).includes(x.id)), ctx.n - 1);
+    return {
+      key: 'cf' + f.id, text: T(ctx.lang, f.ar, f.en), sv: f.sv, visual: f.e ? { t: 'emoji', v: f.e } : undefined,
+      options: build(colOpt(c, ctx.lang, true), wrong.map(w => colOpt(w, ctx.lang, false))), answer: nm(c, ctx.lang), av: colorV(c.id),
+      ...(f.ex ? { ex: T(ctx.lang, f.ex[0], f.ex[1]), exv: f.exv } : {}),
     };
   },
 
@@ -932,7 +1053,13 @@ const ADV = {
   jobs: [...R(['job']), ['tool'], ['fact', { key: 'job' }]],
   nature: [...R(['nature']), ['fact', { key: 'nature' }]],
 };
-const advFor = (w, x) => (ADV[w.id] || []).concat(w.id === 'numbers' && x >= 1 ? [['mult'], ['mult']] : []);
+// ألوان المستوى الأعلى: تذكّر بلا صور، قراءة، خلط عكسي، قوس المطر، عدّ لونين، معلومات
+const COLORS_HARD = [['colorRecall'], ['oddColorWords'], ['colorMixRev'], ['rainbow'], ['colorCount2'], ['colorFact'], ['colorFact'], ['spellColor'], ['colorRecall'], ['rainbow']];
+const advFor = (w, x) => {
+  if (w.id === 'colors' && x >= 2) return COLORS_HARD;
+  if (w.id === 'colors' && x === 1) return [...ADV.colors.filter(g => g[0] !== 'colorCount' && g[0] !== 'oddColor'), ['oddColor'], ['colorCount'], ...COLORS_HARD.slice(0, 6)];
+  return (ADV[w.id] || []).concat(w.id === 'numbers' && x >= 1 ? [['mult'], ['mult']] : []);
+};
 // نسبة الأسئلة المتقدمة: تزداد مع المستوى
 function mixPool(base, adv, ratio) {
   if (!adv.length || ratio <= 0) return base;
