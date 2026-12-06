@@ -56,7 +56,7 @@ export const ITEMS = [
   I('cat', '🐱', 'قطة', 'cat', 'animal'),
   I('dog', '🐶', 'كلب', 'dog', 'animal'),
   I('cow', '🐮', 'بقرة', 'cow', 'animal'),
-  I('sheep', '🐑', 'خروف', 'sheep', 'animal', { color: 'white' }),
+  I('sheep', '🐑', 'خروف', 'sheep', 'animal'),
   I('chicken', '🐔', 'دجاجة', 'chicken', 'animal'),
   I('rooster', '🐓', 'ديك', 'rooster', 'animal'),
   I('duck', '🦆', 'بطة', 'duck', 'animal', { fly: 1 }),

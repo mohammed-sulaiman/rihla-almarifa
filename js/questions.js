@@ -611,7 +611,7 @@ const G = {
   // ألوان متقاربة لا تُوضع معاً حتى لا يلتبس الأمر على الطفل
   // أي واحد لونه مختلف؟
   oddColor(ctx) {
-    const colored = ITEMS.filter(i => i.color);
+    const colored = ITEMS.filter(i => i.color && !i.amb);
     const byC = {}; for (const i of colored) (byC[i.color] ||= []).push(i);
     const cs = Object.keys(byC).filter(c => byC[c].length >= ctx.n - 1);
     const c = pick(cs);
@@ -631,7 +631,7 @@ const G = {
 
   // كم شيئاً لونه كذا؟
   colorCount(ctx) {
-    const colored = ITEMS.filter(i => i.color);
+    const colored = ITEMS.filter(i => i.color && !i.amb);
     const c = pick([...new Set(colored.map(i => i.color))].filter(x => colored.filter(i => i.color === x).length >= 3));
     const n = 1 + rnd(Math.min(5, colored.filter(i => i.color === c).length));
     if (ctx.used.has('cc' + c + n)) return null;
