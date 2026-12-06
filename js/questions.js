@@ -71,6 +71,10 @@ const AR_SIM = { 'ب': 'تث', 'ت': 'ثطب', 'ث': 'تس', 'ج': 'حخ', 'ح':
 const REAL_WORDS = new Set([...ITEMS.flatMap(i => [i.ar, i.en]), ...COLORS.flatMap(c => [c.ar, c.en]),
   'فلافل', 'قلم', 'علم', 'حلم', 'سمك', 'ملك', 'بحر', 'نهر', 'قمر', 'نمر', 'باب', 'ناب', 'شمس', 'رمل', 'جمل', 'حمل', 'بيت', 'زيت', 'توت', 'حوت',
   'bear', 'bare', 'pear', 'peer', 'cat', 'cut', 'cot', 'bat', 'hat', 'dog', 'dig', 'bus', 'bud', 'sun', 'son']);
+const NEAR = { blue: ['purple', 'grey'], purple: ['blue', 'pink'], pink: ['red', 'purple'], red: ['pink', 'orange'],
+  orange: ['red', 'yellow', 'brown'], yellow: ['orange'], brown: ['orange'], grey: ['white', 'blue'], white: ['grey'] };
+const nearColor = (a, b) => (NEAR[a] || []).includes(b) || (NEAR[b] || []).includes(a);
+
 function misspell(w, lang, k) {
   const out = new Set();
   const L = [...w];
@@ -358,9 +362,10 @@ const G = {
     const it = pick(colored.filter(i => i.color === cid));
     const wrong = [];
     const usedColors = new Set([cid]);
-    for (const w of shuffle(colored)) {
+    const sh = shuffle(colored);
+    for (const far of [true, false]) for (const w of sh) {
       if (wrong.length >= ctx.n - 1) break;
-      if (!usedColors.has(w.color)) { wrong.push(w); usedColors.add(w.color); }
+      if (!usedColors.has(w.color) && !(far && nearColor(w.color, cid))) { wrong.push(w); usedColors.add(w.color); }
     }
     return {
       key: 'ci' + cid, text: T(ctx.lang, `أي شيء لونه ${c.ar}؟`, `Which one is ${c.en}?`), sv: `أَيُّ شَيْءٍ لَوْنُهُ ${colorV(cid)}؟`,
@@ -603,14 +608,15 @@ const G = {
     };
   },
 
+  // ألوان متقاربة لا تُوضع معاً حتى لا يلتبس الأمر على الطفل
   // أي واحد لونه مختلف؟
   oddColor(ctx) {
-    const colored = ITEMS.filter(i => i.color && !i.amb);
+    const colored = ITEMS.filter(i => i.color);
     const byC = {}; for (const i of colored) (byC[i.color] ||= []).push(i);
     const cs = Object.keys(byC).filter(c => byC[c].length >= ctx.n - 1);
     const c = pick(cs);
     if (!c) return null;
-    const odd = pick(colored.filter(i => i.color !== c && !ctx.used.has('oc' + i.id)));
+    const odd = pick(colored.filter(i => i.color !== c && !nearColor(i.color, c) && !ctx.used.has('oc' + i.id)));
     if (!odd) return null;
     const same = sample(byC[c], ctx.n - 1);
     const C = COLOR[c], O = COLOR[odd.color];
@@ -625,12 +631,12 @@ const G = {
 
   // كم شيئاً لونه كذا؟
   colorCount(ctx) {
-    const colored = ITEMS.filter(i => i.color && !i.amb);
+    const colored = ITEMS.filter(i => i.color);
     const c = pick([...new Set(colored.map(i => i.color))].filter(x => colored.filter(i => i.color === x).length >= 3));
     const n = 1 + rnd(Math.min(5, colored.filter(i => i.color === c).length));
     if (ctx.used.has('cc' + c + n)) return null;
     const yes = sample(colored.filter(i => i.color === c), n);
-    const no = sample(colored.filter(i => i.color !== c), 3 + rnd(3));
+    const no = sample(colored.filter(i => i.color !== c && !nearColor(i.color, c)), 3 + rnd(3));
     const wrong = nearNumbers(n, ctx.n - 1, 0, 9);
     return {
       key: 'cc' + c + n, text: T(ctx.lang, `كم شيئاً لونه ${COLOR[c].ar}؟`, `How many things are ${COLOR[c].en}?`), sv: `كَمْ شَيْئًا لَوْنُهُ ${colorV(c)}؟`,

@@ -104,7 +104,7 @@ export const ITEMS = [
   I('kiwi', '🥝', 'كيوي', 'kiwi', 'fruit'),
   I('coconut', '🥥', 'جوز هند', 'coconut', 'fruit', { arDef: 'جوز الهند', color: 'brown' }),
   I('peach', '🍑', 'خوخ', 'peach', 'fruit'),
-  I('blueberry', '🫐', 'توت أزرق', 'blueberries', 'fruit', { arDef: 'التوت الأزرق', color: 'blue' }),
+  I('blueberry', '🫐', 'توت أزرق', 'blueberries', 'fruit', { arDef: 'التوت الأزرق' }),
   // الخضار
   I('carrot', '🥕', 'جزر', 'carrot', 'veg', { color: 'orange' }),
   I('tomato', '🍅', 'طماطم', 'tomato', 'veg', { color: 'red', amb: 1 }),
