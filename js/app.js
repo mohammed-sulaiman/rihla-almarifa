@@ -327,6 +327,8 @@ function visualHTML(v, lang) {
       }
       return `<div class="v-eq"><span>${fmtN(v.a, lang)}</span><span class="op">${v.op}</span><span>${fmtN(v.b, lang)}</span><span class="op">=</span><span>?</span></div>`;
     }
+    case 'expr': return `<div class="v-eq" dir="ltr">${v.p.map(x => (typeof x === 'number' ? `<span>${fmtN(x, lang)}</span>` : x === '?' ? `<span class="qm">${lang === 'ar' ? '؟' : '?'}</span>` : `<span class="op">${x}</span>`)).join('')}</div>`;
+    case 'seq': return `<div class="v-eq v-seq" dir="${lang === 'ar' ? 'rtl' : 'ltr'}">${v.v.map(x => `<span>${fmtN(x, lang)}</span>`).join(`<span class="op">${lang === 'ar' ? '،' : ','}</span>`)}<span class="op">${lang === 'ar' ? '،' : ','}</span><span class="qm">${lang === 'ar' ? '؟' : '?'}</span></div>`;
     case 'emojiWord': return `<div class="v-emojiword"><span class="e emo">${v.e}</span><span class="w" dir="${v.ltr ? 'ltr' : 'rtl'}">${esc(v.w)}</span></div>`;
   }
   return '';
@@ -432,7 +434,7 @@ async function answer(i, btn) {
     });
     // تلميح بعد محاولتين خاطئتين
     const remaining = [...app.querySelectorAll('.opt:not(.wrong)')];
-    if (game.wrongThis >= 2 || remaining.length === 1) {
+    if ((child()?.level || 0) < 2 && (game.wrongThis >= 2 || remaining.length === 1)) {
       const ci = q.options.findIndex(x => x.correct);
       app.querySelector(`.opt[data-i="${ci}"]`)?.classList.add('hint');
     }

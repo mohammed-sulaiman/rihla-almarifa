@@ -328,3 +328,6 @@ input { font-family: inherit; }
 .crow .cstars { font-weight: 800; }
 .crow.win { background: #fef9c3; box-shadow: 0 5px 0 var(--yellow-d), 0 0 0 3px var(--yellow); }
 .turn-body { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 4px; padding-bottom: 40px; }
+.v-eq .qm { color: var(--red); }
+.v-seq { flex-wrap: nowrap; justify-content: center; gap: 6px; font-size: clamp(28px, 7.5vw, 56px); padding: 14px 16px; }
+.v-seq[dir=rtl] { direction: rtl; }
