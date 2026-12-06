@@ -344,6 +344,20 @@ export const AR_NUM_WORDS = ['صفر', 'واحد', 'اثنان', 'ثلاثة', '
 export const EN_NUM_WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten',
   'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty'];
 
+// الأعداد من ٢١ إلى ١٠٠
+{
+  const arU = ['', 'واحد', 'اثنان', 'ثلاثة', 'أربعة', 'خمسة', 'ستة', 'سبعة', 'ثمانية', 'تسعة'];
+  const arT = ['', '', 'عشرون', 'ثلاثون', 'أربعون', 'خمسون', 'ستون', 'سبعون', 'ثمانون', 'تسعون'];
+  const enU = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
+  const enT = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
+  for (let n = 21; n <= 99; n++) {
+    const t = Math.floor(n / 10), u = n % 10;
+    AR_NUM_WORDS[n] = u ? `${arU[u]} و${arT[t]}` : arT[t];
+    EN_NUM_WORDS[n] = u ? `${enT[t]}-${enU[u]}` : enT[t];
+  }
+  AR_NUM_WORDS[100] = 'مئة'; EN_NUM_WORDS[100] = 'one hundred';
+}
+
 export const COUNT_EMOJIS = ['🍎', '⭐', '🐥', '🎈', '🍓', '🐟', '🌸', '🍪', '🚗', '🦋', '⚽', '🍌'];
 
 export const PRAISE = {

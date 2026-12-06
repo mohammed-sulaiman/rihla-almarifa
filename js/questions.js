@@ -3,7 +3,7 @@ import {
   ITEMS, ITEM, COLORS, COLOR_LEVELS, COLOR_MIX, SHAPES, SHAPE_OBJECTS, FACTS, CAT_NAMES,
   AR_LETTERS, EN_LETTERS, AR_NUM_WORDS, EN_NUM_WORDS, COUNT_EMOJIS,
 } from './data.js';
-import { itemV, colorV, colorDefV, colorFemDefV, shapeV, shapeDefV, LETTER_V, NUM_V, FACT_V, PHRASE_V, withCase } from './ar-speech.js';
+import { itemV, colorV, colorDefV, colorFemDefV, shapeV, shapeDefV, LETTER_V, NUM_V, numAcc, FACT_V, PHRASE_V, withCase } from './ar-speech.js';
 
 // ---------- أدوات مساعدة ----------
 export const rnd = (n) => Math.floor(Math.random() * n);
@@ -418,7 +418,7 @@ const G = {
   },
 
   findNumber(ctx) {
-    const max = [5, 10, 20][ctx.age];
+    const max = [[5, 10, 20], [50], [100]][ctx.x][ctx.x ? 0 : ctx.age];
     const n = rnd(max) + 1;
     if (ctx.used.has('fn' + n)) return null;
     const wrong = sample(Array.from({ length: max + 1 }, (_, i) => i).filter(x => x !== n && x > 0), ctx.n - 1);
@@ -441,8 +441,10 @@ const G = {
   },
 
   bigger(ctx) {
-    const max = [5, 10, 20][ctx.age];
-    const nums = sample(Array.from({ length: max }, (_, i) => i + 1), ctx.n);
+    const max = [[5, 10, 20], [50], [100]][ctx.x][ctx.x ? 0 : ctx.age];
+    // في المستويات الأصعب: أعداد متقاربة
+    const lo = ctx.x ? rnd(max - 12) + 1 : 1;
+    const nums = sample(Array.from({ length: ctx.x ? 12 : max }, (_, i) => i + lo), ctx.n);
     const small = ctx.age >= 2 && Math.random() < 0.4;
     const target = small ? Math.min(...nums) : Math.max(...nums);
     return {
@@ -466,12 +468,13 @@ const G = {
   },
 
   add(ctx) {
-    const lim = ctx.age <= 1 ? 6 : 12;
-    const a = 1 + rnd(lim), b = 1 + rnd(Math.min(lim, 20 - a));
+    const top = [20, 50, 100][ctx.x];
+    const lim = ctx.x ? top - 10 : ctx.age <= 1 ? 6 : 12;
+    const a = 1 + rnd(lim), b = 1 + rnd(Math.min(lim, top - a));
     const s = a + b;
     if (ctx.used.has('add' + a + b)) return null;
-    const wrong = nearNumbers(s, ctx.n - 1, 1, 20);
-    const visual = ctx.age <= 1
+    const wrong = nearNumbers(s, ctx.n - 1, 1, top);
+    const visual = ctx.age <= 1 && !ctx.x
       ? { t: 'eq', a, b, op: '+', e: pick(COUNT_EMOJIS) }
       : { t: 'eq', a, b, op: '+' };
     return {
@@ -479,37 +482,38 @@ const G = {
       say: T(ctx.lang, `${a} زائد ${b} يساوي كم؟`, `What is ${a} plus ${b}?`),
       visual, options: build(numOpt(s, ctx.lang, true), wrong.map(w => numOpt(w, ctx.lang, false))),
       answer: T(ctx.lang, `${a} زائد ${b} يساوي ${s}`, `${a} plus ${b} equals ${s}`),
-      sv: `${NUM_V[a]} زَائِدْ ${NUM_V[b]}، يُسَاوِي كَمْ؟`, av: `${NUM_V[a]} زَائِدْ ${NUM_V[b]}، يُسَاوِي ${NUM_V[s]}`,
+      sv: `${NUM_V[a]} زَائِدْ ${NUM_V[b]}، يُسَاوِي كَمْ؟`, av: `${NUM_V[a]} زَائِدْ ${NUM_V[b]}، يُسَاوِي ${numAcc(s)}`,
     };
   },
 
   sub(ctx) {
-    const a = 3 + rnd(13), b = 1 + rnd(a - 1);
+    const a = 3 + rnd([13, 45, 95][ctx.x]), b = 1 + rnd(a - 1);
     const r = a - b;
     if (ctx.used.has('sub' + a + b)) return null;
-    const wrong = nearNumbers(r, ctx.n - 1, 0, 20);
+    const wrong = nearNumbers(r, ctx.n - 1, 0, [20, 50, 100][ctx.x]);
     return {
       key: 'sub' + a + b, text: T(ctx.lang, 'كم يبقى؟', 'What is left?'),
       say: T(ctx.lang, `${a} ناقص ${b} يساوي كم؟`, `What is ${a} minus ${b}?`),
       visual: { t: 'eq', a, b, op: '−' }, options: build(numOpt(r, ctx.lang, true), wrong.map(w => numOpt(w, ctx.lang, false))),
       answer: T(ctx.lang, `${a} ناقص ${b} يساوي ${r}`, `${a} minus ${b} equals ${r}`),
-      sv: `${NUM_V[a]} نَاقِصْ ${NUM_V[b]}، يُسَاوِي كَمْ؟`, av: `${NUM_V[a]} نَاقِصْ ${NUM_V[b]}، يُسَاوِي ${NUM_V[r]}`,
+      sv: `${NUM_V[a]} نَاقِصْ ${NUM_V[b]}، يُسَاوِي كَمْ؟`, av: `${NUM_V[a]} نَاقِصْ ${NUM_V[b]}، يُسَاوِي ${numAcc(r)}`,
     };
   },
 
   after(ctx) {
     const before = Math.random() < 0.4;
-    const n = before ? 1 + rnd(19) : rnd(19);
+    const top = [20, 50, 100][ctx.x];
+    const n = before ? 1 + rnd(top - 1) : rnd(top - 1);
     const r = before ? n - 1 : n + 1;
     if (ctx.used.has('af' + n + before)) return null;
-    const wrong = nearNumbers(r, ctx.n - 1, 0, 20).filter(x => x !== n);
-    while (wrong.length < ctx.n - 1) { const x = rnd(21); if (x !== r && x !== n && !wrong.includes(x)) wrong.push(x); }
+    const wrong = nearNumbers(r, ctx.n - 1, 0, top).filter(x => x !== n);
+    while (wrong.length < ctx.n - 1) { const x = rnd(top + 1); if (x !== r && x !== n && !wrong.includes(x)) wrong.push(x); }
     return {
       key: 'af' + n + before,
       text: before ? T(ctx.lang, 'ما الرقم الذي يأتي قبل هذا الرقم؟', 'Which number comes before this one?') : T(ctx.lang, 'ما الرقم الذي يأتي بعد هذا الرقم؟', 'Which number comes after this one?'),
       say: before ? T(ctx.lang, `ما الرقم الذي يأتي قبل ${n}؟`, `Which number comes before ${n}?`) : T(ctx.lang, `ما الرقم الذي يأتي بعد ${n}؟`, `Which number comes after ${n}?`),
       visual: { t: 'number', v: n },
-      sv: `مَا الرَّقْمُ الَّذِي يَأْتِي ${before ? 'قَبْلَ' : 'بَعْدَ'} ${NUM_V[n]}؟`,
+      sv: n > 20 ? `هَذَا الرَّقْمُ ${NUM_V[n]}، مَا الرَّقْمُ الَّذِي يَأْتِي ${before ? 'قَبْلَهُ' : 'بَعْدَهُ'}؟` : `مَا الرَّقْمُ الَّذِي يَأْتِي ${before ? 'قَبْلَ' : 'بَعْدَ'} ${NUM_V[n]}؟`,
       options: build(numOpt(r, ctx.lang, true), wrong.map(w => numOpt(w, ctx.lang, false))), answer: numWord(r, ctx.lang), av: NUM_V[r],
     };
   },
@@ -627,18 +631,19 @@ function optionCount(age, stage) {
   return stage === 0 ? 3 : 4;
 }
 
-export function makeStage(lang, age, worldIdx, stage) {
-  const w = WORLDS[worldIdx];
-  let pool;
-  if (w.review) {
-    // مراجعة: خليط من كل العوالم
-    const st = Math.min(2, stage + (age > 0 ? 1 : 0));
-    pool = WORLDS.filter(x => !x.review).flatMap(x => x.pools[age][Math.min(st, 2)]);
-  } else {
-    pool = w.pools[age][stage];
-  }
-  const count = QUESTIONS_PER_STAGE[age] + (w.review ? 2 : 0);
-  const ctx = { lang, age, stage, n: optionCount(age, w.review ? 2 : stage), used: new Set() };
+// مستوى الصعوبة: 0 سهل، 1 متوسط، 2 صعب — يرفع العمر الفعلي، وما زاد عن أعلى عمر
+// يصبح «زيادة» (x): أعداد أكبر، خيارات أكثر، أسئلة أكثر
+export const LEVELS = [
+  { id: 0, icon: '🙂', ar: 'سهل', en: 'Easy' },
+  { id: 1, icon: '😎', ar: 'متوسط', en: 'Medium' },
+  { id: 2, icon: '🔥', ar: 'صعب', en: 'Hard' },
+];
+function levelInfo(age, level = 0) {
+  const eff = age + (level || 0);
+  return { a: Math.min(2, eff), x: Math.max(0, eff - 2) };
+}
+
+function buildQuestions(lang, pool, count, ctx) {
   const qs = [];
   let order = shuffle(pool);
   let guard = 0, fails = 0;
@@ -666,4 +671,31 @@ export function makeStage(lang, age, worldIdx, stage) {
     qs.push(q);
   }
   return qs;
+}
+
+export function makeStage(lang, age, worldIdx, stage, level = 0) {
+  const w = WORLDS[worldIdx];
+  const { a, x } = levelInfo(age, level);
+  let pool, st;
+  if (w.review) {
+    // مراجعة: خليط من كل العوالم
+    st = Math.min(2, stage + (a > 0 ? 1 : 0) + x);
+    pool = WORLDS.filter(v => !v.review).flatMap(v => v.pools[a][st]);
+  } else {
+    st = Math.min(2, stage + x);
+    pool = w.pools[a][st];
+  }
+  const count = QUESTIONS_PER_STAGE[a] + (w.review ? 2 : 0) + x * 2;
+  const ctx = { lang, age: a, x, stage: st, n: Math.min(6, optionCount(a, w.review ? 2 : st) + x), used: new Set() };
+  return buildQuestions(lang, pool, count, ctx);
+}
+
+// أسئلة المسابقة: عالم محدد أو خليط (worldIdx = -1)
+export function makeContest(lang, age, level, worldIdx, count) {
+  const { a, x } = levelInfo(age, level);
+  const st = Math.min(2, 1 + x);
+  const worlds = worldIdx >= 0 ? [WORLDS[worldIdx]] : WORLDS.filter(v => !v.review);
+  const pool = worlds.flatMap(v => [...v.pools[a][st], ...(st > 0 ? v.pools[a][st - 1] : [])]);
+  const ctx = { lang, age: a, x, stage: st, n: Math.min(6, optionCount(a, st) + x), used: new Set() };
+  return buildQuestions(lang, pool, count, ctx);
 }

@@ -1,6 +1,6 @@
 import { AVATARS, AGES, PRAISE, TRY_AGAIN } from './data.js';
 import { PHRASE_V, FEM } from './ar-speech.js';
-import { WORLDS, STAGES_PER_WORLD, makeStage, shapeSVG, pick, rnd } from './questions.js';
+import { WORLDS, STAGES_PER_WORLD, LEVELS, makeStage, makeContest, shapeSVG, pick, rnd, shuffle } from './questions.js';
 import { sfx, speak, stopSpeech, startMusic, stopMusic, unlockAudio, configureAudio, hasVoice, voiceList } from './audio.js';
 
 // ---------- الحالة والتخزين ----------
@@ -18,10 +18,10 @@ const modalRoot = document.getElementById('modal-root');
 const child = () => store.profiles.find(p => p.id === store.current);
 // مخاطبة الطفل حسب جنسه (ولد / بنت)
 const isF = () => child()?.gender === 'f';
-const gt = (t) => (isF() && FEM[t] ? FEM[t][0] : t); // النص الظاهر
-const gv = (t) => (isF() && FEM[t]?.[1] ? FEM[t][1] : PHRASE_V[t] || t); // النطق المشكول
-const qText = (q) => (q.lang === 'ar' ? gt(q.text) : q.text);
-const qSay = (q) => (q.lang === 'ar' && isF() && FEM[q.text]?.[1] ? FEM[q.text][1] : q.say || q.text);
+const gt = (t, f = isF()) => (f && FEM[t] ? FEM[t][0] : t); // النص الظاهر
+const gv = (t, f = isF()) => (f && FEM[t]?.[1] ? FEM[t][1] : PHRASE_V[t] || t); // النطق المشكول
+const qText = (q, f = isF()) => (q.lang === 'ar' ? gt(q.text, f) : q.text);
+const qSay = (q, f = isF()) => (q.lang === 'ar' && f && FEM[q.text]?.[1] ? FEM[q.text][1] : q.say || q.text);
 const esc = (s) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const EAST = '٠١٢٣٤٥٦٧٨٩';
 let curLang = 'ar';
@@ -167,14 +167,22 @@ function homeScreen(greet = false) {
           <button class="section-btn ar" data-lang="ar"><span class="big-letter">أ ب</span><span><b>اللغة العربية</b><small>حيوانات، ألوان، أرقام، حروف…</small><br><span class="prog">${sec('ar')}</span></span></button>
           <button class="section-btn en" data-lang="en"><span class="big-letter" style="direction:ltr">A B</span><span><b>English</b><small>تعلّم الإنجليزية باللعب</small><br><span class="prog">${sec('en')}</span></span></button>
         </div>
+        <div class="level-row"><span>مستوى الصعوبة</span><div class="seg" id="level">${LEVELS.map(l => `<button data-v="${l.id}" class="${(p.level || 0) === l.id ? 'sel' : ''}">${l.icon} ${l.ar}</button>`).join('')}</div></div>
         <div class="menu-row">
           <button class="btn small yellow" id="album">🏅 ألبوم الملصقات</button>
+          <button class="btn small green" id="contest">🏆 مسابقة</button>
         </div>
       </div></div>
     </section>`, profilesScreen);
   on('#back', profilesScreen);
   on('#settings', settingsScreen);
   on('#album', albumScreen);
+  on('#contest', () => contestSetup());
+  on('#level button', (e, el) => {
+    p.level = +el.dataset.v; save();
+    app.querySelectorAll('#level button').forEach(b => b.classList.toggle('sel', b === el));
+    speak(['سَهْلْ', 'مُتَوَسِّطْ', 'صَعْبْ'][p.level], 'ar');
+  });
   on('.section-btn', (e, el) => {
     sfx.whoosh(); mapScreen(el.dataset.lang);
     if (store.settings.voice && !voiceWarned[el.dataset.lang] && !hasVoice(el.dataset.lang)) { voiceWarned[el.dataset.lang] = 1; voiceHelp(el.dataset.lang); }
@@ -191,7 +199,7 @@ function mapScreen(lang, justUnlocked = -1) {
     <section class="screen map-screen">
       <div class="topbar"><button class="icon-btn" id="back">🏠</button>
         <div class="t">${lang === 'ar' ? 'خارطة اللغة العربية' : 'English Map'}</div>
-        <span class="pill"><span class="emo">⭐</span>${fmtN(totalStars(p, lang), 'ar')}</span></div>
+        <span class="pill"><span class="emo">${LEVELS[p.level || 0].icon}</span><span class="emo">⭐</span>${fmtN(totalStars(p, lang), 'ar')}</span></div>
       <div class="map-scroll" id="ms"><div class="map-inner" id="mi"></div></div>
     </section>`, homeScreen);
   on('#back', () => homeScreen());
@@ -272,7 +280,7 @@ function startStage(lang, g) {
   const wi = Math.floor(g / 3), s = g % 3;
   stopMusic();
   curLang = lang;
-  game = { lang, g, wi, qs: makeStage(lang, p.age, wi, s), i: 0, mistakes: 0, busy: false };
+  game = { lang, g, wi, qs: makeStage(lang, p.age, wi, s, p.level || 0), i: 0, mistakes: 0, busy: false };
   const w = WORLDS[wi];
   show('quiz', `
     <section class="screen quiz">
@@ -560,6 +568,220 @@ function confirmBox(title, text, yes) {
   }, modalRoot);
 }
 
+
+// ---------- المسابقة (عدة لاعبين على جهاز واحد) ----------
+let cset = null; // إعدادات المسابقة
+let contest = null; // حالة المسابقة الجارية
+const NAME_RE = /[^\p{L}\p{N} ]/gu;
+function contestSetup() {
+  startMusic();
+  if (!cset) cset = { sel: new Set(store.current ? [store.current] : []), guests: [], lang: 'ar', wi: -1, rounds: 5, level: child()?.level || 0 };
+  const worlds = WORLDS.map((w, i) => [w, i]).filter(([w]) => !w.review);
+  const segs = (id, items, cur) => `<div class="seg wrap-seg" data-s="${id}">${items.map(([v, l]) => `<button data-v="${v}" class="${cur === v ? 'sel' : ''}">${l}</button>`).join('')}</div>`;
+  show('csetup', `
+    <section class="screen">
+      <div class="topbar"><button class="icon-btn" id="back">🏠</button><div class="t">🏆 مسابقة</div><span style="width:56px"></span></div>
+      <div class="scroll"><div class="wrap card">
+        <span class="form-label">من سيلعب؟ <small class="muted">(من ٢ إلى ٦ لاعبين)</small></span>
+        <div class="cplayers">
+          ${store.profiles.map(p => `<button class="cplayer ${cset.sel.has(p.id) ? 'sel' : ''}" data-id="${p.id}"><span class="emo">${p.avatar}</span>${esc(p.name)}</button>`).join('')}
+          ${cset.guests.map((g, i) => `<button class="cplayer sel guest" data-g="${i}"><span class="emo">${g.avatar}</span>${esc(g.name)}<i>✖</i></button>`).join('')}
+          <button class="cplayer add" id="guest"><span class="emo">➕</span>ضيف</button>
+        </div>
+        <span class="form-label">اللغة</span>${segs('lang', [['ar', 'العربية'], ['en', 'English']], cset.lang)}
+        <span class="form-label">الموضوع</span>
+        <div class="ctopics">
+          <button class="ctopic ${cset.wi === -1 ? 'sel' : ''}" data-w="-1"><span class="emo">🎲</span>منوّع</button>
+          ${worlds.map(([w, i]) => `<button class="ctopic ${cset.wi === i ? 'sel' : ''}" data-w="${i}"><span class="emo">${w.icon}</span>${w.ar}</button>`).join('')}
+        </div>
+        <span class="form-label">عدد الأسئلة لكل لاعب</span>${segs('rounds', [[3, '٣'], [5, '٥'], [8, '٨'], [10, '١٠']], cset.rounds)}
+        <span class="form-label">الصعوبة</span>${segs('level', LEVELS.map(l => [l.id, `${l.icon} ${l.ar}`]), cset.level)}
+        <p class="hint-text" style="margin-top:12px">كل لاعب يجيب عن أسئلة تناسب عمره. لكل سؤال محاولة واحدة، والإجابة الصحيحة تكسب نجمة ⭐</p>
+        <div style="text-align:center;margin-top:14px"><button class="btn green big" id="startc">▶ ابدأ المسابقة</button></div>
+      </div></div>
+    </section>`, homeScreen);
+  on('#back', () => homeScreen());
+  on('.cplayer[data-id]', (e, el) => { const id = el.dataset.id; cset.sel.has(id) ? cset.sel.delete(id) : cset.sel.add(id); el.classList.toggle('sel'); });
+  on('.cplayer.guest', (e, el) => { cset.guests.splice(+el.dataset.g, 1); contestSetup(); });
+  on('#guest', guestModal);
+  on('.ctopic', (e, el) => { cset.wi = +el.dataset.w; app.querySelectorAll('.ctopic').forEach(b => b.classList.toggle('sel', b === el)); });
+  on('.seg[data-s] button', (e, el) => {
+    const k = el.parentElement.dataset.s;
+    cset[k] = k === 'lang' ? el.dataset.v : +el.dataset.v;
+    el.parentElement.querySelectorAll('button').forEach(b => b.classList.toggle('sel', b === el));
+  });
+  on('#startc', () => {
+    const players = [...store.profiles.filter(p => cset.sel.has(p.id)), ...cset.guests]
+      .map(p => ({ name: p.name, avatar: p.avatar, age: p.age, gender: p.gender, score: 0 }));
+    if (players.length < 2) { speak('اخْتَرْ لَاعِبَيْنِ عَلَى الأَقَلّْ', 'ar'); $('.cplayers').animate([{ transform: 'translateX(-8px)' }, { transform: 'translateX(8px)' }, { transform: 'none' }], 300); return; }
+    if (players.length > 6) { speak('سِتَّةُ لَاعِبِينَ عَلَى الأَكْثَرْ', 'ar'); return; }
+    startContest(players);
+  });
+}
+
+function guestModal() {
+  const sel = { avatar: pick(AVATARS), gender: null, age: null };
+  modal(`<h2>➕ لاعب ضيف</h2>
+    <input id="gnm" class="text-input" maxlength="16" placeholder="الاسم" autocomplete="off">
+    <div class="genders" style="margin-top:12px">
+      <button class="gender-opt" data-g="m"><span class="emo">👦</span>ولد</button>
+      <button class="gender-opt" data-g="f"><span class="emo">👧</span>بنت</button>
+    </div>
+    <div class="ages" style="margin-top:12px">${AGES.map(a => `<button class="age-opt" data-age="${a.id}"><span class="i emo">${a.icon}</span><span><b>${a.label}</b></span></button>`).join('')}</div>
+    <div class="modal-actions"><button class="btn white small" data-close>إلغاء</button><button class="btn green" id="gadd">✔ إضافة</button></div>`, true);
+  on('.gender-opt', (e, el) => { sel.gender = el.dataset.g; modalRoot.querySelectorAll('.gender-opt').forEach(b => b.classList.toggle('sel', b === el)); }, modalRoot);
+  on('.age-opt', (e, el) => { sel.age = +el.dataset.age; modalRoot.querySelectorAll('.age-opt').forEach(b => b.classList.toggle('sel', b === el)); }, modalRoot);
+  on('#gadd', () => {
+    const name = $('#gnm', modalRoot).value.replace(NAME_RE, '').trim();
+    if (!name) { $('#gnm', modalRoot).style.borderColor = 'var(--red)'; return; }
+    if (!sel.gender) { $('.genders', modalRoot).animate([{ transform: 'translateX(-8px)' }, { transform: 'none' }], 250); return; }
+    if (sel.age === null) { $('.ages', modalRoot).animate([{ transform: 'translateX(-8px)' }, { transform: 'none' }], 250); return; }
+    cset.guests.push({ name, avatar: sel.avatar, age: sel.age, gender: sel.gender });
+    closeModal(); contestSetup();
+  }, modalRoot);
+}
+
+function startContest(players) {
+  stopMusic();
+  const { lang, wi, rounds, level } = cset;
+  curLang = lang;
+  players = shuffle(players);
+  players.forEach(p => { p.qs = makeContest(lang, p.age, level, wi, rounds); p.score = 0; });
+  contest = { lang, players, rounds, t: 0, busy: false };
+  contestTurn();
+}
+
+const cL = (ar, en) => (contest.lang === 'ar' ? ar : en);
+const cPlayer = () => contest.players[contest.t % contest.players.length];
+function scoreStrip() {
+  const cur = cPlayer();
+  return `<div class="score-strip">${contest.players.map(p => `<span class="sc ${p === cur ? 'cur' : ''}"><span class="emo">${p.avatar}</span><b>${fmtN(p.score, contest.lang)}</b></span>`).join('')}</div>`;
+}
+
+function contestTurn() {
+  const pl = cPlayer();
+  const f = pl.gender === 'f';
+  const n = contest.players.length;
+  const r = Math.floor(contest.t / n) + 1;
+  show('cturn', `
+    <section class="screen" dir="${contest.lang === 'ar' ? 'rtl' : 'ltr'}">
+      <div class="topbar"><button class="icon-btn" id="close">✖️</button><div class="t">${cL(`السؤال ${fmtN(r)} من ${fmtN(contest.rounds)}`, `Question ${r} of ${contest.rounds}`)}</div><span style="width:56px"></span></div>
+      <div class="turn-body">
+      ${scoreStrip()}
+      <div class="turn-av emo">${pl.avatar}</div>
+      <div class="hello">${cL(`${f ? 'دوركِ' : 'دورك'} يا ${esc(pl.name)}!`, `${esc(pl.name)}'s turn!`)}</div>
+      <p class="hint-text">${cL('أعطِ الجهاز للاعب صاحب الدور', 'Pass the device to the player')}</p>
+      <button class="btn big yellow" id="ready">${cL(f ? 'أنا جاهزة! 🙋‍♀️' : 'أنا جاهز! 🙋‍♂️', "I'm ready! 🙋")}</button>
+      </div>
+    </section>`, contestQuit);
+  on('#close', contestQuit);
+  on('#ready', contestQuestion);
+  setTimeout(() => speak(cL(`${f ? 'دَوْرُكِ' : 'دَوْرُكَ'} يَا ${pl.name}!`, `${pl.name}, it's your turn!`), contest.lang), 300);
+}
+
+function contestQuit() {
+  modal(wrapLang(contest.lang, `<div class="sticker-big" style="font-size:80px">🏆</div><h2>${cL('إنهاء المسابقة؟', 'End the contest?')}</h2>
+    <div class="modal-actions"><button class="btn green" data-close>${cL('متابعة', 'Keep playing')}</button><button class="btn red" id="quit">${cL('إنهاء', 'End')}</button></div>`), true);
+  on('#quit', () => { closeModal(); contestSetup(); }, modalRoot);
+}
+
+function contestQuestion() {
+  const pl = cPlayer();
+  const f = pl.gender === 'f';
+  const n = contest.players.length;
+  const q = pl.qs[Math.floor(contest.t / n)];
+  const lang = contest.lang;
+  contest.busy = false;
+  show('cquiz', `
+    <section class="screen quiz">
+      <div class="quiz-top"><button class="icon-btn" id="close">✖️</button>${scoreStrip()}</div>
+      <div class="quiz-body" dir="${lang === 'ar' ? 'rtl' : 'ltr'}" lang="${lang}">
+        <div class="prompt"><div class="mascot emo" id="mascot">${pl.avatar}</div><div class="bubble" id="bubble"><span>${esc(qText(q, f))}</span>${sayBtn()}</div></div>
+        <div class="visual" id="visual">${visualHTML(q.visual, lang)}</div>
+        <div class="options n${q.options.length}" id="opts">${q.options.map((o, i) => `<button class="opt" data-i="${i}" aria-label="${esc(o.label || '')}">${optionHTML(o, lang)}</button>`).join('')}</div>
+      </div>
+    </section>`, contestQuit);
+  on('#close', contestQuit);
+  const sayQ = () => speak(qSay(q, f), lang);
+  $('#say').addEventListener('click', (e) => { e.stopPropagation(); sayQ(); });
+  app.querySelectorAll('.opt').forEach(b => b.addEventListener('click', () => contestAnswer(q, +b.dataset.i, b, f)));
+  setTimeout(sayQ, 250);
+}
+
+async function contestAnswer(q, i, btn, f) {
+  if (contest.busy) return;
+  contest.busy = true;
+  const lang = contest.lang;
+  const pl = cPlayer();
+  const bubble = $('#bubble');
+  const ci = q.options.findIndex(o => o.correct);
+  const cbtn = app.querySelector(`.opt[data-i="${ci}"]`);
+  app.querySelectorAll('.opt').forEach(b => { if (b !== btn && b !== cbtn) b.classList.add('faded'); });
+  let line;
+  if (i === ci) {
+    pl.score++;
+    btn.classList.add('correct');
+    sfx.correct(); burst(btn);
+    $('#mascot').className = 'mascot emo jump';
+    const praise = pick(PRAISE[lang]);
+    bubble.className = 'bubble good';
+    bubble.innerHTML = `<span>${lang === 'ar' ? gt(praise, f) : praise} +⭐</span>`;
+    line = `${lang === 'ar' ? gv(praise, f) : praise} ${q.answerSay || q.answer || ''}`;
+  } else {
+    btn.classList.add('wrong');
+    cbtn.classList.add('correct');
+    sfx.wrong();
+    $('#mascot').className = 'mascot emo sad';
+    bubble.className = 'bubble bad';
+    bubble.innerHTML = `<span>${cL('الإجابة الصحيحة', 'The answer is')}: ${esc(String(q.answer || '').replace(/\d+/g, d => fmtN(d, lang)))}</span>`;
+    line = cL(`الإِجَابَةُ الصَّحِيحَةُ: ${q.answerSay || q.answer || ''}`, `The answer is ${q.answer || ''}`);
+  }
+  app.querySelector('.score-strip').outerHTML = scoreStrip();
+  const t0 = Date.now();
+  await speak(line, lang);
+  setTimeout(() => {
+    if (screen !== 'cquiz') return;
+    contest.t++;
+    if (contest.t >= contest.players.length * contest.rounds) contestResults(); else contestTurn();
+  }, Math.max(0, 1400 - (Date.now() - t0)) + 300);
+}
+
+function contestResults() {
+  const lang = contest.lang;
+  const ranked = [...contest.players].sort((a, b) => b.score - a.score);
+  const top = ranked[0].score;
+  const winners = ranked.filter(p => p.score === top);
+  const medals = ['🥇', '🥈', '🥉'];
+  let rank = 0, prev = null;
+  const rows = ranked.map((p, i) => {
+    if (p.score !== prev) { rank = prev === null ? 0 : rank + 1; prev = p.score; }
+    return `<div class="crow ${p.score === top ? 'win' : ''}" style="animation-delay:${i * 0.12}s">
+      <span class="medal emo">${medals[rank] || '🎖️'}</span><span class="emo av">${p.avatar}</span><b>${esc(p.name)}</b>
+      <span class="cstars">⭐ ${fmtN(p.score, lang)}</span></div>`;
+  }).join('');
+  const tie = winners.length > 1;
+  const w = winners[0];
+  const wf = w.gender === 'f';
+  show('cres', `
+    <section class="screen" dir="${lang === 'ar' ? 'rtl' : 'ltr'}">
+      <div class="topbar"><button class="icon-btn" id="back">🏠</button><div class="t">${cL('النتيجة', 'Results')}</div><span style="width:56px"></span></div>
+      <div class="scroll"><div class="wrap" style="text-align:center">
+        <div class="turn-av emo">${tie ? '🤝' : '👑'}</div>
+        <div class="hello">${tie ? cL('تعادل! أحسنتم جميعاً', "It's a tie! Well done everyone") : cL(`${wf ? 'الفائزة' : 'الفائز'}: ${esc(w.name)}`, `The winner is ${esc(w.name)}!`)}</div>
+        <div class="crows">${rows}</div>
+        <div class="menu-row">
+          <button class="btn green" id="again">🔁 ${cL('مسابقة جديدة', 'Play again')}</button>
+          <button class="btn white small" id="setup">⚙️ ${cL('تغيير الإعدادات', 'Change settings')}</button>
+        </div>
+      </div></div>
+    </section>`, homeScreen);
+  sfx.win(); confetti();
+  setTimeout(() => speak(tie ? cL('تَعَادُلْ! أَحْسَنْتُمْ جَمِيعًا', "It's a tie! Well done everyone!") : cL(`${wf ? 'الفَائِزَةُ هِيَ' : 'الفَائِزُ هُوَ'} ${w.name}! مَبْرُوكْ`, `The winner is ${w.name}! Congratulations!`), lang), 700);
+  on('#back', () => homeScreen());
+  on('#again', () => startContest(contest.players.map(p => ({ name: p.name, avatar: p.avatar, age: p.age, gender: p.gender }))));
+  on('#setup', () => contestSetup());
+}
+
 // ---------- تنبيه عند غياب صوت اللغة في الجهاز ----------
 const voiceWarned = {};
 function voiceHelp(lang) {
@@ -623,7 +845,7 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   let hadController = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (!hadController) { hadController = true; return; }
-    const reload = () => (screen === 'quiz' ? setTimeout(reload, 2000) : location.reload());
+    const reload = () => (['quiz', 'cturn', 'cquiz', 'cres', 'csetup'].includes(screen) ? setTimeout(reload, 2000) : location.reload());
     reload();
   });
 }
