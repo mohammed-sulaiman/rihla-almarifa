@@ -754,25 +754,45 @@ function contestQuestion() {
   const q = pl.qs[Math.floor(contest.t / n)];
   const lang = contest.lang;
   contest.busy = false;
+  contest.tok = (contest.tok || 0) + 1;
+  const r = Math.floor(contest.t / n) + 1;
   show('cquiz', `
     <section class="screen quiz">
-      <div class="quiz-top"><button class="icon-btn" id="close">✖️</button>${scoreStrip()}</div>
+      <div class="quiz-top"><button class="icon-btn" id="close">✖️</button>${scoreStrip()}<span class="pill qcount" dir="ltr">${fmtN(r, lang)}/${fmtN(contest.rounds, lang)}</span></div>
       <div class="quiz-body" dir="${lang === 'ar' ? 'rtl' : 'ltr'}" lang="${lang}">
         <div class="prompt"><div class="mascot emo" id="mascot">${pl.avatar}</div><div class="bubble" id="bubble"><span>${esc(qText(q, f))}</span>${sayBtn()}</div></div>
         <div class="visual" id="visual">${visualHTML(q.visual, lang)}</div>
         <div class="options n${q.options.length}" id="opts">${q.options.map((o, i) => `<button class="opt" data-i="${i}" aria-label="${esc(o.label || '')}">${optionHTML(o, lang)}</button>`).join('')}</div>
+        <div class="qnav"><span></span><button class="btn green nav-btn" id="cnext" style="visibility:hidden">${lang === 'ar' ? 'التالي ←' : 'Next →'}</button></div>
       </div>
     </section>`, contestQuit);
   on('#close', contestQuit);
   const sayQ = () => speak(qSay(q, f), lang);
   $('#say').addEventListener('click', (e) => { e.stopPropagation(); sayQ(); });
   app.querySelectorAll('.opt').forEach(b => b.addEventListener('click', () => contestAnswer(q, +b.dataset.i, b, f)));
-  setTimeout(sayQ, 250);
+  on('#cnext', contestNext);
+  const tok = contest.tok;
+  setTimeout(() => { if (contest.tok === tok && screen === 'cquiz') sayQ(); }, 250);
+}
+
+// الانتقال إلى الدور التالي (يدوياً بزر «التالي» أو تلقائياً بعد التوضيح)
+function contestNext() {
+  if (screen !== 'cquiz' || !contest.busy) return;
+  contest.tok++;
+  stopSpeech();
+  contest.t++;
+  if (contest.t >= contest.players.length * contest.rounds) contestResults(); else contestTurn();
 }
 
 async function contestAnswer(q, i, btn, f) {
   if (contest.busy) return;
   contest.busy = true;
+  const tok = contest.tok;
+  const alive = () => screen === 'cquiz' && contest.tok === tok;
+  const last = contest.t + 1 >= contest.players.length * contest.rounds;
+  const nb = $('#cnext');
+  nb.textContent = contest.lang === 'ar' ? (last ? 'النتيجة 🏆' : 'التالي ←') : (last ? 'Results 🏆' : 'Next →');
+  nb.style.visibility = 'visible';
   const lang = contest.lang;
   const pl = cPlayer();
   const bubble = $('#bubble');
@@ -801,12 +821,9 @@ async function contestAnswer(q, i, btn, f) {
   app.querySelector('.score-strip').outerHTML = scoreStrip();
   const t0 = Date.now();
   await speak(line, lang);
-  if (screen === 'cquiz') await explain(q, lang, bubble, () => screen === 'cquiz');
-  setTimeout(() => {
-    if (screen !== 'cquiz') return;
-    contest.t++;
-    if (contest.t >= contest.players.length * contest.rounds) contestResults(); else contestTurn();
-  }, Math.max(0, 1400 - (Date.now() - t0)) + 300);
+  if (alive()) await explain(q, lang, bubble, alive);
+  if (!alive()) return;
+  setTimeout(() => { if (alive()) contestNext(); }, Math.max(0, 1400 - (Date.now() - t0)) + 300);
 }
 
 function contestResults() {

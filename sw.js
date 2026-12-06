@@ -1,5 +1,5 @@
 // عامل الخدمة: يحفظ ملفات التطبيق ليعمل دون إنترنت
-const VERSION = 'rihla-v1.9.7';
+const VERSION = 'rihla-v1.9.8';
 const ASSETS = [
   './', 'index.html', 'manifest.webmanifest', 'css/style.css',
   'js/app.js', 'js/data.js', 'js/questions.js', 'js/audio.js', 'js/ar-speech.js',
