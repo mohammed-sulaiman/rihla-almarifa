@@ -1,5 +1,5 @@
 import { AVATARS, AGES, PRAISE, TRY_AGAIN } from './data.js';
-import { PHRASE_V } from './ar-speech.js';
+import { PHRASE_V, FEM } from './ar-speech.js';
 import { WORLDS, STAGES_PER_WORLD, makeStage, shapeSVG, pick, rnd } from './questions.js';
 import { sfx, speak, stopSpeech, startMusic, stopMusic, unlockAudio, configureAudio, hasVoice } from './audio.js';
 
@@ -16,6 +16,12 @@ configureAudio(store.settings);
 const app = document.getElementById('app');
 const modalRoot = document.getElementById('modal-root');
 const child = () => store.profiles.find(p => p.id === store.current);
+// مخاطبة الطفل حسب جنسه (ولد / بنت)
+const isF = () => child()?.gender === 'f';
+const gt = (t) => (isF() && FEM[t] ? FEM[t][0] : t); // النص الظاهر
+const gv = (t) => (isF() && FEM[t]?.[1] ? FEM[t][1] : PHRASE_V[t] || t); // النطق المشكول
+const qText = (q) => (q.lang === 'ar' ? gt(q.text) : q.text);
+const qSay = (q) => (q.lang === 'ar' && isF() && FEM[q.text]?.[1] ? FEM[q.text][1] : q.say || q.text);
 const esc = (s) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const EAST = '٠١٢٣٤٥٦٧٨٩';
 let curLang = 'ar';
@@ -103,7 +109,7 @@ function profilesScreen() {
 
 function profileEdit(existing = null) {
   const p = existing || { name: '', avatar: pick(AVATARS), age: null };
-  let sel = { avatar: p.avatar, age: p.age };
+  let sel = { avatar: p.avatar, age: p.age, gender: p.gender || null };
   show('edit', `
     <section class="screen">
       <div class="topbar"><button class="icon-btn" id="back">➡️</button><div class="t">${existing ? 'تعديل الملف' : 'طفل جديد'}</div><span style="width:56px"></span></div>
@@ -112,6 +118,11 @@ function profileEdit(existing = null) {
         <input id="nm" class="text-input" maxlength="16" placeholder="اكتب الاسم هنا" value="${esc(p.name)}" autocomplete="off">
         <span class="form-label">اختر شخصيتك</span>
         <div class="avatars">${AVATARS.map(a => `<button class="avatar-opt emo ${a === sel.avatar ? 'sel' : ''}" data-a="${a}">${a}</button>`).join('')}</div>
+        <span class="form-label">ولد أم بنت؟</span>
+        <div class="genders">
+          <button class="gender-opt ${sel.gender === 'm' ? 'sel' : ''}" data-g="m"><span class="emo">👦</span>ولد</button>
+          <button class="gender-opt ${sel.gender === 'f' ? 'sel' : ''}" data-g="f"><span class="emo">👧</span>بنت</button>
+        </div>
         <span class="form-label">كم عمر البطل؟</span>
         <div class="ages">${AGES.map(a => `<button class="age-opt ${a.id === sel.age ? 'sel' : ''}" data-age="${a.id}"><span class="i emo">${a.icon}</span><span><b>${a.label}</b><small>${a.sub}</small></span></button>`).join('')}</div>
         <div style="text-align:center;margin-top:22px"><button class="btn green big" id="save">✔ حفظ</button></div>
@@ -119,14 +130,16 @@ function profileEdit(existing = null) {
     </section>`, () => (store.profiles.length ? profilesScreen() : startScreen()));
   on('#back', () => (existing ? settingsScreen() : store.profiles.length ? profilesScreen() : startScreen()));
   on('.avatar-opt', (e, el) => { sel.avatar = el.dataset.a; app.querySelectorAll('.avatar-opt').forEach(b => b.classList.toggle('sel', b === el)); });
+  on('.gender-opt', (e, el) => { sel.gender = el.dataset.g; app.querySelectorAll('.gender-opt').forEach(b => b.classList.toggle('sel', b === el)); });
   on('.age-opt', (e, el) => { sel.age = +el.dataset.age; app.querySelectorAll('.age-opt').forEach(b => b.classList.toggle('sel', b === el)); });
   on('#save', () => {
     const name = $('#nm').value.trim();
     if (!name) { $('#nm').focus(); $('#nm').style.borderColor = 'var(--red)'; speak(PHRASE_V['اكتب اسم البطل أولاً'], 'ar'); return; }
+    if (!sel.gender) { speak('اخْتَرْ: وَلَدْ، أَمْ بِنْتْ؟', 'ar'); $('.genders').animate([{ transform: 'translateX(-8px)' }, { transform: 'translateX(8px)' }, { transform: 'none' }], 300); return; }
     if (sel.age === null) { speak(PHRASE_V['اختر العمر'], 'ar'); $('.ages').animate([{ transform: 'translateX(-8px)' }, { transform: 'translateX(8px)' }, { transform: 'none' }], 300); return; }
-    if (existing) Object.assign(existing, { name, avatar: sel.avatar, age: sel.age });
+    if (existing) Object.assign(existing, { name, avatar: sel.avatar, age: sel.age, gender: sel.gender });
     else {
-      const np = { id: 'p' + Date.now().toString(36), name, avatar: sel.avatar, age: sel.age, progress: { ar: [], en: [] }, stickers: { ar: [], en: [] } };
+      const np = { id: 'p' + Date.now().toString(36), name, avatar: sel.avatar, age: sel.age, gender: sel.gender, progress: { ar: [], en: [] }, stickers: { ar: [], en: [] } };
       store.profiles.push(np); store.current = np.id;
     }
     save();
@@ -149,7 +162,7 @@ function homeScreen(greet = false) {
       <div class="scroll"><div class="wrap" style="text-align:center">
         <div class="mascot-big emo" style="font-size:96px;margin:0">${p.avatar}</div>
         <div class="hello">مرحباً يا ${esc(p.name)}!</div>
-        <div class="hint-text">ماذا تريد أن تتعلم اليوم؟</div>
+        <div class="hint-text">${gt('ماذا تريد أن تتعلم اليوم؟')}</div>
         <div class="sections">
           <button class="section-btn ar" data-lang="ar"><span class="big-letter">أ ب</span><span><b>اللغة العربية</b><small>حيوانات، ألوان، أرقام، حروف…</small><br><span class="prog">${sec('ar')}</span></span></button>
           <button class="section-btn en" data-lang="en"><span class="big-letter" style="direction:ltr">A B</span><span><b>English</b><small>تعلّم الإنجليزية باللعب</small><br><span class="prog">${sec('en')}</span></span></button>
@@ -163,7 +176,7 @@ function homeScreen(greet = false) {
   on('#settings', settingsScreen);
   on('#album', albumScreen);
   on('.section-btn', (e, el) => { sfx.whoosh(); mapScreen(el.dataset.lang); });
-  if (greet) speak(`مَرْحَبًا يَا ${p.name}! ${PHRASE_V['ماذا تريد أن تتعلم اليوم؟']}`, 'ar');
+  if (greet) speak(`مَرْحَبًا يَا ${p.name}! ${gv('ماذا تريد أن تتعلم اليوم؟')}`, 'ar');
 }
 
 // ---------- الخارطة ----------
@@ -232,7 +245,7 @@ function mapScreen(lang, justUnlocked = -1) {
     inner.innerHTML = bandHtml + svg + html;
     on('.node', (e, el) => {
       const g = +el.dataset.g;
-      if (!isUnlocked(p, lang, g)) { sfx.locked(); speak(lang === 'ar' ? PHRASE_V['أكمل المرحلة السابقة أولاً'] : 'Finish the previous level first', lang); el.animate([{ transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'none' }], 250); return; }
+      if (!isUnlocked(p, lang, g)) { sfx.locked(); speak(lang === 'ar' ? gv('أكمل المرحلة السابقة أولاً') : 'Finish the previous level first', lang); el.animate([{ transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'none' }], 250); return; }
       startStage(lang, g);
     }, inner);
     return pts;
@@ -277,8 +290,8 @@ function startStage(lang, g) {
 
 function confirmQuit() {
   const L = (ar, en) => (game.lang === 'ar' ? ar : en);
-  modal(wrapLang(game.lang, `<div class="sticker-big" style="font-size:80px">🦉</div><h2>${L('هل تريد الخروج؟', 'Leave this level?')}</h2><p>${L('ستخسر تقدمك في هذه المرحلة', 'You will lose your progress in this level')}</p>
-    <div class="modal-actions"><button class="btn green" data-close>${L('أكمل اللعب', 'Keep playing')}</button><button class="btn red" id="quit">${L('خروج', 'Leave')}</button></div>`), true);
+  modal(wrapLang(game.lang, `<div class="sticker-big" style="font-size:80px">🦉</div><h2>${L(gt('هل تريد الخروج؟'), 'Leave this level?')}</h2><p>${L(gt('ستخسر تقدمك في هذه المرحلة'), 'You will lose your progress in this level')}</p>
+    <div class="modal-actions"><button class="btn green" data-close>${L(gt('أكمل اللعب'), 'Keep playing')}</button><button class="btn red" id="quit">${L('خروج', 'Leave')}</button></div>`), true);
   on('#quit', () => { closeModal(); mapScreen(game.lang); }, modalRoot);
 }
 
@@ -331,12 +344,12 @@ function renderQuestion() {
   $('#bar').style.width = (game.i / game.qs.length * 100) + '%';
   const bubble = $('#bubble');
   bubble.className = 'bubble';
-  bubble.innerHTML = `<span>${esc(q.text)}</span>${sayBtn()}`;
+  bubble.innerHTML = `<span>${esc(qText(q))}</span>${sayBtn()}`;
   $('#visual').innerHTML = visualHTML(q.visual, lang);
   const opts = $('#opts');
   opts.className = 'options n' + q.options.length;
   opts.innerHTML = q.options.map((o, i) => `<button class="opt" data-i="${i}" aria-label="${esc(o.label || '')}">${optionHTML(o, lang)}</button>`).join('');
-  const sayQ = () => speak(q.say || q.text, lang);
+  const sayQ = () => speak(qSay(q), lang);
   $('#say').addEventListener('click', (e) => { e.stopPropagation(); sayQ(); });
   opts.querySelectorAll('.opt').forEach(b => b.addEventListener('click', () => answer(+b.dataset.i, b)));
   setTimeout(sayQ, 250);
@@ -377,9 +390,9 @@ async function answer(i, btn) {
     mascot.className = 'mascot emo jump';
     const praise = pick(PRAISE[lang]);
     bubble.className = 'bubble good';
-    bubble.innerHTML = `<span>${praise} ${q.answer ? '– ' + esc(q.answer) : ''}</span>`;
+    bubble.innerHTML = `<span>${lang === 'ar' ? gt(praise) : praise} ${q.answer ? '– ' + esc(q.answer) : ''}</span>`;
     const t0 = Date.now();
-    await speak(`${lang === 'ar' ? PHRASE_V[praise] || praise : praise} ${q.answerSay || q.answer || ''}`, lang);
+    await speak(`${lang === 'ar' ? gv(praise) : praise} ${q.answerSay || q.answer || ''}`, lang);
     const wait = Math.max(0, 1100 - (Date.now() - t0));
     setTimeout(() => {
       if (screen !== 'quiz') return;
@@ -398,13 +411,13 @@ async function answer(i, btn) {
     mascot.className = 'mascot emo sad';
     const msg = pick(TRY_AGAIN[lang]);
     bubble.className = 'bubble bad';
-    bubble.innerHTML = `<span>${msg}</span>${sayBtn()}`;
-    $('#say').addEventListener('click', (e) => { e.stopPropagation(); speak(q.say || q.text, lang); });
-    speak(lang === 'ar' ? PHRASE_V[msg] || msg : msg, lang).then(() => {
+    bubble.innerHTML = `<span>${lang === 'ar' ? gt(msg) : msg}</span>${sayBtn()}`;
+    $('#say').addEventListener('click', (e) => { e.stopPropagation(); speak(qSay(q), lang); });
+    speak(lang === 'ar' ? gv(msg) : msg, lang).then(() => {
       if (screen !== 'quiz' || game.qs[game.i] !== q || game.busy) return;
       bubble.className = 'bubble';
-      bubble.innerHTML = `<span>${esc(q.text)}</span>${sayBtn()}`;
-      $('#say').addEventListener('click', (e) => { e.stopPropagation(); speak(q.say || q.text, lang); });
+      bubble.innerHTML = `<span>${esc(qText(q))}</span>${sayBtn()}`;
+      $('#say').addEventListener('click', (e) => { e.stopPropagation(); speak(qSay(q), lang); });
     });
     // تلميح بعد محاولتين خاطئتين
     const remaining = [...app.querySelectorAll('.opt:not(.wrong)')];
@@ -435,9 +448,9 @@ function finishStage() {
   const L = (ar, en) => (lang === 'ar' ? ar : en);
   modal(wrapLang(lang, `
     <div style="font-size:70px" class="emo">${p.avatar}</div>
-    <h2>${L(msgs[stars][0], msgs[stars][1])}</h2>
+    <h2>${L(gt(msgs[stars][0]), msgs[stars][1])}</h2>
     <div class="stars-row" id="srow"><span>⭐</span><span>⭐</span><span>⭐</span></div>
-    <p>${L(`أجبت عن ${fmtN(qs.length, 'ar')} أسئلة`, `You answered ${qs.length} questions`)} ${mistakes ? L(`– محاولات خاطئة: ${fmtN(mistakes, 'ar')}`, `– wrong tries: ${mistakes}`) : L('– بدون أي خطأ! 🎯', '– no mistakes! 🎯')}</p>
+    <p>${L(`${gt('أجبت عن')} ${fmtN(qs.length, 'ar')} أسئلة`, `You answered ${qs.length} questions`)} ${mistakes ? L(`– محاولات خاطئة: ${fmtN(mistakes, 'ar')}`, `– wrong tries: ${mistakes}`) : L('– بدون أي خطأ! 🎯', '– no mistakes! 🎯')}</p>
     <div class="modal-actions">
       <button class="btn white small" id="again">🔁 ${L('إعادة', 'Again')}</button>
       <button class="btn blue small" id="map">🗺️ ${L('الخارطة', 'Map')}</button>
@@ -445,8 +458,8 @@ function finishStage() {
     </div>`));
   const spans = modalRoot.querySelectorAll('#srow span');
   for (let i = 0; i < stars; i++) setTimeout(() => { spans[i].classList.add('on'); sfx.star(i); }, 600 + i * 450);
-  const praiseLine = lang === 'ar' ? PHRASE_V[msgs[stars][0]] : msgs[stars][1];
-  setTimeout(() => speak(`${praiseLine} ${lang === 'ar' ? PHRASE_V[`حصلت على ${['', 'نجمة واحدة', 'نجمتين', 'ثلاث نجوم'][stars]}`] : `You got ${stars} star${stars > 1 ? 's' : ''}`}`, lang), 900);
+  const praiseLine = lang === 'ar' ? gv(msgs[stars][0]) : msgs[stars][1];
+  setTimeout(() => speak(`${praiseLine} ${lang === 'ar' ? gv(`حصلت على ${['', 'نجمة واحدة', 'نجمتين', 'ثلاث نجوم'][stars]}`) : `You got ${stars} star${stars > 1 ? 's' : ''}`}`, lang), 900);
   const afterSticker = (fn) => () => {
     closeModal();
     if (newSticker) stickerModal(WORLDS[wi], lang, fn); else fn();
@@ -461,9 +474,9 @@ function stickerModal(w, lang, then) {
   confetti();
   const L = (ar, en) => (lang === 'ar' ? ar : en);
   modal(wrapLang(lang, `<span class="sticker-big">${w.sticker}</span><h2>${L('ملصق جديد!', 'New sticker!')}</h2>
-    <p>${L(`أكملت «${w.ar}» وحصلت على ملصق لألبومك`, `You finished “${w.en}” and won a sticker for your album`)}</p>
+    <p>${L(`${gt('أكملت')} «${w.ar}» ${gt('وحصلت على ملصق لألبومك')}`, `You finished “${w.en}” and won a sticker for your album`)}</p>
     <div class="modal-actions"><button class="btn green big" id="ok">${L('رائع! 🎉', 'Yay! 🎉')}</button></div>`));
-  speak(lang === 'ar' ? PHRASE_V['رائع! حصلت على ملصق جديد'] : 'Awesome! You got a new sticker!', lang);
+  speak(lang === 'ar' ? gv('رائع! حصلت على ملصق جديد') : 'Awesome! You got a new sticker!', lang);
   on('#ok', () => { closeModal(); then(); }, modalRoot);
 }
 
@@ -478,7 +491,7 @@ function albumScreen() {
     <section class="screen">
       <div class="topbar"><button class="icon-btn" id="back">➡️</button><div class="t">🏅 ألبوم ${esc(p.name)}</div><span style="width:56px"></span></div>
       <div class="scroll"><div class="wrap">
-        <p class="hint-text" style="text-align:center">أكمل كل مراحل العالم لتحصل على ملصقه!</p>
+        <p class="hint-text" style="text-align:center">${gt('أكمل كل مراحل العالم لتحصل على ملصقه!')}</p>
         <div class="album-sec">اللغة العربية</div>${grid('ar')}
         <div class="album-sec">English</div>${grid('en')}
       </div></div>

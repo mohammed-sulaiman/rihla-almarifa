@@ -106,6 +106,10 @@ input { font-family: inherit; }
 .avatar-opt { font-size: 38px; aspect-ratio: 1; border-radius: 16px; background: #f5f3ff; border: 3px solid transparent; }
 .avatar-opt.sel { border-color: var(--purple); background: #ede9fe; transform: scale(1.08); }
 .ages { display: grid; gap: 10px; }
+.genders { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.gender-opt { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 12px; border-radius: 20px; background: #f5f3ff; border: 3px solid transparent; font-size: 24px; font-weight: 800; }
+.gender-opt .emo { font-size: 44px; }
+.gender-opt.sel { border-color: var(--purple); background: #ede9fe; }
 .age-opt { display: flex; align-items: center; gap: 14px; padding: 12px 16px; border-radius: 20px; background: #f5f3ff; border: 3px solid transparent; text-align: start; }
 .age-opt .i { font-size: 42px; }
 .age-opt b { font-size: 22px; display: block; }
