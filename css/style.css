@@ -201,6 +201,10 @@ input { font-family: inherit; }
 .v-emojis span { animation: popIn .4s backwards; }
 .v-word { background: #fff; border-radius: 26px; padding: 14px 34px; font-size: clamp(44px, 12vw, 78px); font-weight: 800; box-shadow: 0 8px 0 rgba(0,0,0,.06); color: var(--purple-d); }
 .v-letter { background: #fff; border-radius: 30px; width: clamp(120px, 26vh, 180px); height: clamp(120px, 26vh, 180px); display: flex; align-items: center; justify-content: center; font-size: clamp(80px, 18vh, 130px); font-weight: 800; color: var(--purple); box-shadow: 0 8px 0 rgba(0,0,0,.06); line-height: 1; }
+.v-shapes { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; max-width: 340px; margin: 0 auto; }
+.v-shapes .shape-svg { width: 56px; height: 56px; }
+.v-shapes.sum .shape-svg { width: 84px; height: 84px; }
+.v-shapes .op { font-size: 34px; font-weight: 900; color: var(--blue-d, #1d4ed8); }
 .v-shape .shape-svg { width: clamp(120px, 28vh, 200px); height: auto; filter: drop-shadow(0 8px 6px rgba(0,0,0,.15)); animation: floaty 3s ease-in-out infinite; }
 .v-eq { display: flex; align-items: center; gap: 14px; background: #fff; border-radius: 26px; padding: 14px 24px; font-size: clamp(44px, 11vw, 72px); font-weight: 800; direction: ltr; flex-wrap: wrap; justify-content: center; }
 .v-eq .grp { display: flex; flex-wrap: wrap; max-width: 150px; justify-content: center; font-size: clamp(26px, 6vw, 38px); gap: 2px; }

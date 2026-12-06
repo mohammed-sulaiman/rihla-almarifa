@@ -116,6 +116,24 @@ const ALT_AR = {
 const BOTH = ['cucumber', 'pepper', 'eggplant', 'teddy'];
 const noClash = (list, it) => list.filter(w => !clash(w, it));
 
+const SH_LI = { triangle: 'لِلْمُثَلَّثْ', square: 'لِلْمُرَبَّعْ', rectangle: 'لِلْمُسْتَطِيلْ', diamond: 'لِلْمُعَيَّنْ', pentagon: 'لِلشَّكْلِ الخُمَاسِيّ', hexagon: 'لِلشَّكْلِ السُّدَاسِيّ' };
+const SIDES_V = { 3: 'ثَلَاثَةُ أَضْلَاعْ', 4: 'أَرْبَعَةُ أَضْلَاعْ', 5: 'خَمْسَةُ أَضْلَاعْ', 6: 'سِتَّةُ أَضْلَاعْ' };
+const CORNERS_V = { 3: 'ثَلَاثُ زَوَايَا', 4: 'أَرْبَعُ زَوَايَا', 5: 'خَمْسُ زَوَايَا', 6: 'سِتُّ زَوَايَا' };
+const SH_ACC = { circle: ['دائرةً', 'دَائِرَةً'], triangle: ['مثلثاً', 'مُثَلَّثًا'], square: ['مربعاً', 'مُرَبَّعًا'], star: ['نجمةً', 'نَجْمَةً'], heart: ['قلباً', 'قَلْبًا'], hexagon: ['شكلاً سداسياً', 'شَكْلًا سُدَاسِيًّا'] };
+const SHAPE_FACTS = [
+  { id: 'round', a: 'circle', not: ['oval', 'heart'], ar: 'أي شكل ليس له أضلاع ولا زوايا وكل نقاطه على البعد نفسه من المركز؟', en: 'Which shape has no sides, no corners, and every point the same distance from the center?', sv: 'أَيُّ شَكْلٍ لَيْسَ لَهُ أَضْلَاعٌ وَلَا زَوَايَا، وَكُلُّ نِقَاطِهِ عَلَى البُعْدِ نَفْسِهِ مِنَ المَرْكَزْ؟' },
+  { id: 'sq', a: 'square', ar: 'أي شكل أضلاعه الأربعة متساوية وزواياه الأربع قائمة؟', en: 'Which shape has 4 equal sides and 4 right angles?', sv: 'أَيُّ شَكْلٍ أَضْلَاعُهُ الأَرْبَعَةُ مُتَسَاوِيَةٌ، وَزَوَايَاهُ الأَرْبَعُ قَائِمَةْ؟',
+    ex: ['المعيّن أضلاعه متساوية لكن زواياه ليست قائمة، والمستطيل زواياه قائمة لكن أضلاعه غير متساوية', 'A diamond has equal sides but no right angles; a rectangle has right angles but unequal sides.'],
+    exv: 'المُعَيَّنُ أَضْلَاعُهُ مُتَسَاوِيَةٌ، لَكِنَّ زَوَايَاهُ لَيْسَتْ قَائِمَةْ، وَالمُسْتَطِيلُ زَوَايَاهُ قَائِمَةٌ، لَكِنَّ أَضْلَاعَهُ غَيْرُ مُتَسَاوِيَةْ' },
+  { id: 'rect', a: 'rectangle', ar: 'أي شكل له ضلعان طويلان متقابلان وضلعان قصيران متقابلان؟', en: 'Which shape has two long sides and two short sides opposite each other?', sv: 'أَيُّ شَكْلٍ لَهُ ضِلْعَانِ طَوِيلَانِ مُتَقَابِلَانِ، وَضِلْعَانِ قَصِيرَانِ مُتَقَابِلَانْ؟' },
+  { id: 'bee', a: 'hexagon', ar: 'أي شكل تبني به النحلة خلايا العسل؟', en: 'Which shape do bees use to build honeycomb cells?', sv: 'أَيُّ شَكْلٍ تَبْنِي بِهِ النَّحْلَةُ خَلَايَا العَسَلْ؟',
+    ex: ['خلايا العسل سداسية الشكل: لكل خلية ستة أضلاع', 'Honeycomb cells are hexagons: each has six sides.'], exv: 'خَلَايَا العَسَلِ سُدَاسِيَّةُ الشَّكْلْ: لِكُلِّ خَلِيَّةٍ سِتَّةُ أَضْلَاعْ' },
+  { id: 'egg', a: 'oval', not: ['circle'], ar: 'أي شكل يشبه البيضة؟', en: 'Which shape looks like an egg?', sv: 'أَيُّ شَكْلٍ يُشْبِهُ البَيْضَةْ؟' },
+  { id: 'kite', a: 'diamond', not: ['square'], ar: 'أي شكل يشبه الطائرة الورقية؟', en: 'Which shape looks like a kite?', sv: 'أَيُّ شَكْلٍ يُشْبِهُ الطَّائِرَةَ الوَرَقِيَّةْ؟' },
+  { id: 'tri', a: 'triangle', ar: 'أي شكل له أقل عدد من الأضلاع؟', en: 'Which shape has the fewest sides?', sv: 'أَيُّ شَكْلٍ لَهُ أَقَلُّ عَدَدٍ مِنَ الأَضْلَاعْ؟', not: ['circle', 'oval', 'heart', 'star'],
+    ex: ['المثلث له ثلاثة أضلاع فقط، ولا يوجد شكل له ضلعان', 'A triangle has only 3 sides; no shape has just 2.'], exv: 'المُثَلَّثُ لَهُ ثَلَاثَةُ أَضْلَاعٍ فَقَطْ، وَلَا يُوجَدُ شَكْلٌ لَهُ ضِلْعَانْ' },
+  { id: 'most', a: 'hexagon', ar: 'أي شكل له أكبر عدد من الأضلاع؟', en: 'Which shape has the most sides?', sv: 'أَيُّ شَكْلٍ لَهُ أَكْبَرُ عَدَدٍ مِنَ الأَضْلَاعْ؟', not: ['circle', 'oval', 'heart', 'star'] },
+];
 const NEAR = { blue: ['purple', 'grey'], purple: ['blue', 'pink'], pink: ['red', 'purple'], red: ['pink', 'orange'],
   orange: ['red', 'yellow', 'brown'], yellow: ['orange'], brown: ['orange'], grey: ['white', 'blue'], white: ['grey'] };
 const nearColor = (a, b) => (NEAR[a] || []).includes(b) || (NEAR[b] || []).includes(a);
@@ -700,6 +718,86 @@ const G = {
     };
   },
 
+  // ---- أشكال للمستوى الأعلى ----
+  // كم ضلعاً/زاوية للشكل؟ — بالاسم فقط بلا رسم
+  sidesByName(ctx) {
+    const s = pick(SHAPES.filter(x => x.sides > 0 && !ctx.used.has('sn' + x.id)));
+    if (!s) return null;
+    const corner = Math.random() < 0.5;
+    const wrong = nearNumbers(s.sides, ctx.n - 1, 2, 8).filter(x => x !== s.sides);
+    return {
+      key: 'sn' + s.id,
+      text: T(ctx.lang, `كم ${corner ? 'زاوية' : 'ضلعاً'} ل${s.arDef.slice(1)}؟`, `How many ${corner ? 'corners' : 'sides'} does a ${s.en} have?`),
+      sv: `كَمْ ${corner ? 'زَاوِيَةً' : 'ضِلْعًا'} ${SH_LI[s.id]}؟`,
+      visual: { t: 'word', v: nm(s, ctx.lang) },
+      options: build(numOpt(s.sides, ctx.lang, true), wrong.map(w => numOpt(w, ctx.lang, false))), answer: String(s.sides), av: NUM_V[s.sides],
+      ex: T(ctx.lang, `ل${s.arDef.slice(1)} ${s.sides} أضلاع و${s.sides} زوايا`, `A ${s.en} has ${s.sides} sides and ${s.sides} corners.`),
+      exv: `${withCase(SH_LI[s.id], "ِ")} ${SIDES_V[s.sides]}، وَ${CORNERS_V[s.sides]}`,
+    };
+  },
+
+  // أي شكل له ٣ / ٥ / ٦ أضلاع؟ — الخيارات رسوم بلا أسماء
+  shapeBySides(ctx) {
+    const k = pick([3, 5, 6].filter(x => !ctx.used.has('bs' + x)));
+    if (!k) return null;
+    const s = SHAPES.find(x => x.sides === k);
+    const wrong = sample(SHAPES.filter(x => x.sides !== k && x.id !== 'star'), ctx.n - 1);
+    const cols = shuffle(SHAPE_COLORS);
+    const o = (sh, ok, i) => ({ kind: 'shape', value: sh.id, color: cols[i % cols.length], label: nm(sh, ctx.lang), correct: ok, key: sh.id });
+    return {
+      key: 'bs' + k, text: T(ctx.lang, `أي شكل له ${['', '', '', 'ثلاثة', '', 'خمسة', 'ستة'][k]} أضلاع؟`, `Which shape has ${k} sides?`),
+      sv: `أَيُّ شَكْلٍ لَهُ ${SIDES_V[k]}؟`,
+      options: build(o(s, true, 0), wrong.map((w, i) => o(w, false, i + 1))), answer: nm(s, ctx.lang), av: shapeV(s.id),
+    };
+  },
+
+  // مجموع أضلاع شكلين أو ثلاثة
+  sidesSum(ctx) {
+    const pool = SHAPES.filter(x => x.sides > 0 && x.id !== 'diamond');
+    const parts = Array.from({ length: ctx.x >= 2 && Math.random() < 0.5 ? 3 : 2 }, () => pick(pool));
+    const sum = parts.reduce((a, x) => a + x.sides, 0);
+    const key = 'ss' + parts.map(x => x.id).sort().join('');
+    if (ctx.used.has(key)) return null;
+    const cols = shuffle(SHAPE_COLORS);
+    return {
+      key, text: T(ctx.lang, 'كم ضلعاً في هذه الأشكال معاً؟', 'How many sides do these shapes have altogether?'), sv: 'كَمْ ضِلْعًا فِي هَذِهِ الأَشْكَالِ مَعًا؟',
+      visual: { t: 'shapes', sum: 1, v: parts.map((x, i) => ({ id: x.id, color: cols[i] })) },
+      options: build(numOpt(sum, ctx.lang, true), nearNumbers(sum, ctx.n - 1, 4, 20).map(w => numOpt(w, ctx.lang, false))), answer: String(sum), av: NUM_V[sum],
+      ex: `${parts.map(x => x.sides).join(' + ')} = ${sum}`,
+      exv: `${parts.map(x => NUM_V[x.sides]).join(' زَائِدْ ')}، يُسَاوِي ${numAcc(sum)}`,
+    };
+  },
+
+  // كم مثلثاً في الصورة؟ — بين أشكال مختلطة
+  shapeCount(ctx) {
+    const set = ['circle', 'triangle', 'square', 'star', 'heart', 'hexagon'];
+    const t = pick(set);
+    const n = 1 + rnd(5);
+    if (ctx.used.has('sh' + t + n)) return null;
+    const others = Array.from({ length: Math.max(3, 9 - n) }, () => pick(set.filter(x => x !== t)));
+    const items = shuffle([...Array(n).fill(t), ...others]).map(id => ({ id, color: pick(SHAPE_COLORS) }));
+    return {
+      key: 'sh' + t + n, text: T(ctx.lang, `كم ${SH_ACC[t][0]} في الصورة؟`, `How many ${SHAPE[t].en}s are there?`), sv: `كَمْ ${SH_ACC[t][1]} فِي الصُّورَةْ؟`,
+      visual: { t: 'shapes', v: items },
+      options: build(numOpt(n, ctx.lang, true), nearNumbers(n, ctx.n - 1, 0, 9).map(w => numOpt(w, ctx.lang, false))), answer: String(n), av: NUM_V[n],
+    };
+  },
+
+  // معلومات عن الأشكال
+  shapeFact(ctx) {
+    const f = pick(SHAPE_FACTS.filter(x => !ctx.used.has('sf' + x.id)));
+    if (!f) return null;
+    const s = SHAPE[f.a];
+    const wrong = sample(SHAPES.filter(x => x.id !== f.a && !(f.not || []).includes(x.id)), ctx.n - 1);
+    const cols = shuffle(SHAPE_COLORS);
+    const o = (sh, ok, i) => ({ kind: 'shape', value: sh.id, color: cols[i % cols.length], label: nm(sh, ctx.lang), correct: ok, key: sh.id });
+    return {
+      key: 'sf' + f.id, text: T(ctx.lang, f.ar, f.en), sv: f.sv,
+      options: build(o(s, true, 0), wrong.map((w, i) => o(w, false, i + 1))), answer: nm(s, ctx.lang), av: shapeV(s.id),
+      ...(f.ex ? { ex: T(ctx.lang, f.ex[0], f.ex[1]), exv: f.exv } : {}),
+    };
+  },
+
   // ---- أسئلة ألوان للمستوى الأعلى: تحتاج تذكّراً أو قراءة أو تفكيراً ----
   // ما لون الشيء؟ بلا صورة — من الذاكرة
   colorRecall(ctx) {
@@ -1076,6 +1174,7 @@ const ADV = {
   food: [...R(['fruit', 'veg']), ['fact', { key: 'food' }]],
   colors: [['colorWord'], ['colorMix'], ['spellColor'], ['oddColor'], ['oddColor'], ['colorCount'], ['colorCount'], ['spellColor']],
   shapes: [['shapeSides'], ['shapeObject'], ['shapeName'], ['shapeSides']],
+  shapesHard: [['sidesByName'], ['shapeBySides'], ['sidesSum'], ['shapeCount'], ['shapeFact'], ['shapeFact'], ['sidesSum'], ['shapeCount'], ['sidesByName']],
   numbers: [['missingNum'], ['sequence'], ['evenOdd'], ['add'], ['sub'], ['missingNum'], ['sequence']],
   letters: [...R(['animal', 'fruit', 'veg', 'object', 'transport']), ['missingLetter'], ['spell', { cats: ['furniture', 'clothes', 'body'] }]],
   body: [...R(['body']), ['fact', { key: 'body' }]],
@@ -1088,6 +1187,8 @@ const ADV = {
 const COLORS_HARD = [['colorRecall'], ['oddColorWords'], ['colorMixRev'], ['rainbow'], ['colorCount2'], ['colorFact'], ['colorFact'], ['spellColor'], ['colorRecall'], ['rainbow']];
 const advFor = (w, x) => {
   if (w.id === 'colors' && x >= 2) return COLORS_HARD;
+  if (w.id === 'shapes' && x >= 2) return ADV.shapesHard;
+  if (w.id === 'shapes' && x === 1) return [...ADV.shapes, ...ADV.shapesHard];
   if (w.id === 'colors' && x === 1) return [...ADV.colors.filter(g => g[0] !== 'colorCount' && g[0] !== 'oddColor'), ['oddColor'], ['colorCount'], ...COLORS_HARD.slice(0, 6)];
   return (ADV[w.id] || []).concat(w.id === 'numbers' && x >= 1 ? [['mult'], ['mult']] : []);
 };
