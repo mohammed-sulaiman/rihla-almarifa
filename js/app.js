@@ -478,7 +478,7 @@ function stickerModal(w, lang, then) {
   const L = (ar, en) => (lang === 'ar' ? ar : en);
   modal(wrapLang(lang, `<span class="sticker-big">${w.sticker}</span><h2>${L('ملصق جديد!', 'New sticker!')}</h2>
     <p>${L(`${gt('أكملت')} «${w.ar}» ${gt('وحصلت على ملصق لألبومك')}`, `You finished “${w.en}” and won a sticker for your album`)}</p>
-    <div class="modal-actions"><button class="btn green big" id="ok">${L('رائع! 🎉', 'Yay! 🎉')}</button></div>`));
+    <div class="modal-actions"><button class="btn green big" id="ok">${L(gt('رائع! 🎉'), 'Yay! 🎉')}</button></div>`));
   speak(lang === 'ar' ? gv('رائع! حصلت على ملصق جديد') : 'Awesome! You got a new sticker!', lang);
   on('#ok', () => { closeModal(); then(); }, modalRoot);
 }
