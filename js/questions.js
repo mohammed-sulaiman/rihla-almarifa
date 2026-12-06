@@ -72,7 +72,7 @@ const REAL_WORDS = new Set([...ITEMS.flatMap(i => [i.ar, i.en]), ...COLORS.flatM
   'فلافل', 'ورد', 'وريد', 'بين', 'بن', 'بنى', 'ثني', 'تين', 'حمر', 'أحمد', 'أخضر', 'زرق', 'صفر', 'سود', 'بيض', 'رماد', 'خضر', 'قلم', 'علم', 'حلم', 'سمك', 'ملك', 'بحر', 'نهر', 'قمر', 'نمر', 'باب', 'ناب', 'شمس', 'رمل', 'جمل', 'حمل', 'بيت', 'زيت', 'توت', 'حوت',
   'bear', 'bare', 'pear', 'peer', 'cat', 'cut', 'cot', 'bat', 'hat', 'dog', 'dig', 'bus', 'bud', 'sun', 'son']);
 const colOpt = (cc, lang, ok) => ({ kind: 'color', value: cc.hex, label: nm(cc, lang), correct: ok, key: cc.id });
-const RECALL = ['banana', 'orange', 'strawberry', 'lemon', 'cherry', 'carrot', 'cucumber', 'eggplant', 'broccoli', 'lettuce', 'corn',
+const RECALL = ['banana', 'orange', 'strawberry', 'cherry', 'carrot', 'cucumber', 'eggplant', 'broccoli', 'lettuce', 'corn',
   'garlic', 'elephant', 'frog', 'flamingo', 'firetruck', 'sun', 'cactus', 'coconut', 'tree', 'sea', 'cloud', 'lightning'];
 const RAINBOW = ['red', 'orange', 'yellow', 'green', 'blue', 'purple'];
 const LIGHTS = ['الأحمر: قف، والأصفر: استعد، والأخضر: انطلق', 'Red means stop, yellow means get ready, green means go.'];
@@ -632,8 +632,9 @@ const G = {
 
   // ألوان متقاربة لا تُوضع معاً حتى لا يلتبس الأمر على الطفل
   // أي واحد لونه مختلف؟
-  oddColor(ctx) {
-    const colored = ITEMS.filter(i => i.color && !i.amb);
+  oddColor(ctx, { fixed } = {}) {
+    // fixed: أسماء مكتوبة بلا صور — نكتفي بأشياء لونها ثابت (القميص والقبعة قد تكون بأي لون)
+    const colored = fixed ? RECALL.map(id => ITEM[id]).filter(i => i && i.color) : ITEMS.filter(i => i.color && !i.amb);
     const byC = {}; for (const i of colored) (byC[i.color] ||= []).push(i);
     const cs = Object.keys(byC).filter(c => byC[c].length >= ctx.n - 1);
     const c = pick(cs);
@@ -687,7 +688,7 @@ const G = {
 
   // أي كلمة لونها مختلف؟ — أسماء مكتوبة بلا صور
   oddColorWords(ctx) {
-    const q = G.oddColor(ctx);
+    const q = G.oddColor(ctx, { fixed: true });
     if (!q) return null;
     q.key = 'ow' + q.key.slice(2);
     q.options = q.options.map(o => ({ kind: 'text', value: o.label, label: o.label, correct: o.correct, key: o.key }));
