@@ -1,0 +1,664 @@
+// محرك توليد الأسئلة حسب العالم والمرحلة والعمر واللغة
+import {
+  ITEMS, ITEM, COLORS, COLOR_LEVELS, COLOR_MIX, SHAPES, SHAPE_OBJECTS, FACTS, CAT_NAMES,
+  AR_LETTERS, EN_LETTERS, AR_NUM_WORDS, EN_NUM_WORDS, COUNT_EMOJIS,
+} from './data.js';
+
+// ---------- أدوات مساعدة ----------
+export const rnd = (n) => Math.floor(Math.random() * n);
+export const pick = (a) => a[rnd(a.length)];
+export const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const sample = (a, k) => shuffle(a).slice(0, k);
+const COLOR = Object.fromEntries(COLORS.map(c => [c.id, c]));
+const SHAPE = Object.fromEntries(SHAPES.map(s => [s.id, s]));
+
+const nm = (it, lang) => lang === 'ar' ? it.ar : it.en;
+const def = (it) => it.arDef || (it.ar.startsWith('ال') ? it.ar : 'ال' + it.ar);
+const numWord = (n, lang) => (lang === 'ar' ? AR_NUM_WORDS : EN_NUM_WORDS)[n] ?? String(n);
+const T = (lang, ar, en) => (lang === 'ar' ? ar : en);
+
+const itemsIn = (cats) => ITEMS.filter(i => cats.includes(i.cat));
+const emojiOpt = (it, lang, correct) => ({ kind: 'emoji', value: it.e, label: nm(it, lang), correct, key: it.id });
+
+function arFirstLetter(word) {
+  let c = word[0];
+  if ('أإآا'.includes(c)) c = 'أ';
+  if (c === 'ة') c = 'ت';
+  return AR_LETTERS.find(l => l[0] === c) ? c : null;
+}
+const arLetterName = (c) => (AR_LETTERS.find(l => l[0] === c) || [c, c])[1];
+
+// صنع خيارات: الصحيح + خيارات خاطئة ثم خلط
+function build(correctOpt, wrongOpts) {
+  return shuffle([correctOpt, ...wrongOpts]);
+}
+
+// أعداد قريبة كخيارات خاطئة
+function nearNumbers(correct, k, min = 0, max = 20) {
+  const s = new Set();
+  let spread = 2;
+  let guard = 0;
+  while (s.size < k && guard++ < 200) {
+    const d = rnd(spread * 2 + 1) - spread;
+    const v = correct + d;
+    if (v !== correct && v >= min && v <= max) s.add(v);
+    if (guard % 10 === 0) spread++;
+  }
+  return [...s];
+}
+const numOpt = (n, lang, correct) => ({ kind: 'number', value: n, label: String(n), correct, key: 'n' + n });
+
+// ---------- رسم الأشكال ----------
+export function shapeSVG(id, color = '#3b82f6', stroke = 'rgba(0,0,0,.18)') {
+  const st = `fill="${color}" stroke="${stroke}" stroke-width="3" stroke-linejoin="round"`;
+  const poly = (n, r = 44, rot = -90) => Array.from({ length: n }, (_, i) => {
+    const a = (rot + i * 360 / n) * Math.PI / 180;
+    return `${(50 + r * Math.cos(a)).toFixed(1)},${(52 + r * Math.sin(a)).toFixed(1)}`;
+  }).join(' ');
+  let body = '';
+  switch (id) {
+    case 'circle': body = `<circle cx="50" cy="50" r="42" ${st}/>`; break;
+    case 'square': body = `<rect x="10" y="10" width="80" height="80" rx="4" ${st}/>`; break;
+    case 'triangle': body = `<polygon points="50,8 93,88 7,88" ${st}/>`; break;
+    case 'rectangle': body = `<rect x="3" y="24" width="94" height="52" rx="3" ${st}/>`; break;
+    case 'diamond': body = `<polygon points="50,4 86,50 50,96 14,50" ${st}/>`; break;
+    case 'oval': body = `<ellipse cx="50" cy="50" rx="46" ry="30" ${st}/>`; break;
+    case 'pentagon': body = `<polygon points="${poly(5, 46)}" ${st}/>`; break;
+    case 'hexagon': body = `<polygon points="${poly(6, 46, 0)}" ${st}/>`; break;
+    case 'star': {
+      const pts = Array.from({ length: 10 }, (_, i) => {
+        const r = i % 2 ? 19 : 46, a = (-90 + i * 36) * Math.PI / 180;
+        return `${(50 + r * Math.cos(a)).toFixed(1)},${(53 + r * Math.sin(a)).toFixed(1)}`;
+      }).join(' ');
+      body = `<polygon points="${pts}" ${st}/>`; break;
+    }
+    case 'heart': body = `<path d="M50 90 C 12 64, 2 40, 18 22 C 32 8, 48 16, 50 30 C 52 16, 68 8, 82 22 C 98 40, 88 64, 50 90 Z" ${st}/>`; break;
+  }
+  return `<svg viewBox="0 0 100 100" class="shape-svg" aria-hidden="true">${body}</svg>`;
+}
+const SHAPE_COLORS = ['#ef4444', '#3b82f6', '#facc15', '#22c55e', '#fb923c', '#a855f7', '#f472b6'];
+
+// ---------- المولّدات ----------
+// كل مولّد يأخذ ctx = { lang, age, n, used } ويعيد سؤالاً أو null
+const G = {
+  find(ctx, { cats }) {
+    const pool = itemsIn(cats).filter(i => !ctx.used.has(i.id));
+    if (!pool.length) return null;
+    const it = pick(pool);
+    const wrong = sample(itemsIn(cats).filter(i => i.id !== it.id), ctx.n - 1);
+    return {
+      key: it.id,
+      text: T(ctx.lang, `أين ${def(it)}؟`, `Find the ${it.en}`),
+      options: build(emojiOpt(it, ctx.lang, true), wrong.map(w => emojiOpt(w, ctx.lang, false))),
+      answer: nm(it, ctx.lang),
+    };
+  },
+
+  whatIs(ctx, { cats }) {
+    const pool = itemsIn(cats).filter(i => !ctx.used.has(i.id));
+    if (!pool.length) return null;
+    const it = pick(pool);
+    const wrong = sample(itemsIn(cats).filter(i => i.id !== it.id), ctx.n - 1);
+    const t = (x, c) => ({ kind: 'text', value: nm(x, ctx.lang), label: nm(x, ctx.lang), correct: c, key: x.id });
+    return {
+      key: it.id,
+      text: T(ctx.lang, 'ما اسم هذه الصورة؟', 'What is this?'),
+      visual: { t: 'emoji', v: it.e },
+      options: build(t(it, true), wrong.map(w => t(w, false))),
+      answer: nm(it, ctx.lang),
+    };
+  },
+
+  wordToPic(ctx, { cats }) {
+    const pool = itemsIn(cats).filter(i => !ctx.used.has(i.id));
+    if (!pool.length) return null;
+    const it = pick(pool);
+    const wrong = sample(itemsIn(cats).filter(i => i.id !== it.id), ctx.n - 1);
+    return {
+      key: it.id,
+      text: T(ctx.lang, 'اقرأ الكلمة ثم اختر صورتها', 'Read the word and pick its picture'),
+      visual: { t: 'word', v: nm(it, ctx.lang) },
+      options: build(emojiOpt(it, ctx.lang, true), wrong.map(w => emojiOpt(w, ctx.lang, false))),
+      answer: nm(it, ctx.lang),
+    };
+  },
+
+  sound(ctx) {
+    const pool = ITEMS.filter(i => i.sound && !ctx.used.has(i.id));
+    if (!pool.length) return null;
+    const it = pick(pool);
+    const s = it.sound[ctx.lang === 'ar' ? 0 : 1];
+    const wrong = sample(itemsIn(['animal']).filter(i => i.id !== it.id && !(i.id === 'chicken' && it.id === 'rooster')), ctx.n - 1);
+    return {
+      key: it.id,
+      text: T(ctx.lang, `من يقول: «${s}»؟`, `Who says “${s}”?`),
+      options: build(emojiOpt(it, ctx.lang, true), wrong.map(w => emojiOpt(w, ctx.lang, false))),
+      answer: nm(it, ctx.lang),
+    };
+  },
+
+  fact(ctx, { key }) {
+    const facts = FACTS[key].filter(f => f.age <= ctx.age && !ctx.used.has('f:' + f.en));
+    if (!facts.length) return null;
+    const f = pick(facts);
+    const it = ITEM[pick(f.a)];
+    const bad = new Set([...f.a, ...f.not]);
+    const pool = itemsIn(f.from).filter(i => !bad.has(i.id) && !i.amb);
+    const wrong = sample(pool, ctx.n - 1);
+    return {
+      key: 'f:' + f.en,
+      text: T(ctx.lang, f.ar, f.en),
+      options: build(emojiOpt(it, ctx.lang, true), wrong.map(w => emojiOpt(w, ctx.lang, false))),
+      answer: nm(it, ctx.lang),
+    };
+  },
+
+  oddOne(ctx, { groups }) {
+    let A, B;
+    if (groups.length >= 2) { [A, B] = shuffle(groups); }
+    else {
+      A = groups[0];
+      const others = Object.keys(CAT_NAMES).filter(c => !A.includes(c) && !(A.includes('fruit') && c === 'veg') && !(A.includes('veg') && c === 'fruit'));
+      B = [pick(others)];
+    }
+    const odd = pick(itemsIn(B).filter(i => !i.amb && !ctx.used.has(i.id)));
+    if (!odd) return null;
+    const same = sample(itemsIn(A).filter(i => !i.amb), Math.max(2, ctx.n - 1));
+    return {
+      key: odd.id,
+      text: T(ctx.lang, 'أي واحد مختلف عن الباقي؟', 'Which one does not belong?'),
+      options: build(emojiOpt(odd, ctx.lang, true), same.map(w => emojiOpt(w, ctx.lang, false))),
+      answer: nm(odd, ctx.lang),
+    };
+  },
+
+  tool(ctx) {
+    const pool = itemsIn(['job']).filter(i => !ctx.used.has('t:' + i.id));
+    if (!pool.length) return null;
+    const it = pick(pool);
+    const wrong = sample(itemsIn(['job']).filter(i => i.id !== it.id), ctx.n - 1);
+    return {
+      key: 't:' + it.id,
+      text: T(ctx.lang, 'من يستخدم هذا الشيء في عمله؟', 'Who uses this at work?'),
+      visual: { t: 'emoji', v: it.tool },
+      options: build(emojiOpt(it, ctx.lang, true), wrong.map(w => emojiOpt(w, ctx.lang, false))),
+      answer: nm(it, ctx.lang),
+    };
+  },
+
+  // ---- الحروف ----
+  letterFind(ctx) {
+    if (ctx.lang === 'ar') {
+      const pool = AR_LETTERS.filter(l => !ctx.used.has('L' + l[0]));
+      const L = pick(pool);
+      const wrong = sample(AR_LETTERS.filter(l => l[0] !== L[0]), ctx.n - 1);
+      const o = (l, c) => ({ kind: 'letter', value: l[0], label: 'حرف ' + l[1], correct: c, key: l[0] });
+      return { key: 'L' + L[0], text: `أين حرف ${L[1]}؟`, options: build(o(L, true), wrong.map(w => o(w, false))), answer: 'حرف ' + L[1] };
+    }
+    const L = pick(EN_LETTERS.filter(l => !ctx.used.has('L' + l)));
+    if (ctx.age >= 2) {
+      const wrong = sample(EN_LETTERS.filter(l => l !== L), ctx.n - 1);
+      const o = (l, c) => ({ kind: 'letter', value: l.toLowerCase(), label: l, correct: c, key: l });
+      return { key: 'L' + L, text: `Which is the small letter for ${L}?`, say: `Which is the small letter for ${L}?`, visual: { t: 'letter', v: L }, options: build(o(L, true), wrong.map(w => o(w, false))), answer: L };
+    }
+    const wrong = sample(EN_LETTERS.filter(l => l !== L), ctx.n - 1);
+    const o = (l, c) => ({ kind: 'letter', value: l, label: l, correct: c, key: l });
+    return { key: 'L' + L, text: `Find the letter ${L}`, options: build(o(L, true), wrong.map(w => o(w, false))), answer: L };
+  },
+
+  firstLetter(ctx, { cats } = {}) {
+    const all = cats ? itemsIn(cats) : ITEMS;
+    const pool = all.filter(i => !ctx.used.has(i.id) && (ctx.lang === 'ar' ? arFirstLetter(i.ar) && !i.ar.startsWith('ال') : /^[a-z]/i.test(i.en)));
+    if (!pool.length) return null;
+    const it = pick(pool);
+    if (ctx.lang === 'ar') {
+      const c = arFirstLetter(it.ar);
+      const wrong = sample(AR_LETTERS.filter(l => l[0] !== c), ctx.n - 1);
+      const o = (ch, c2) => ({ kind: 'letter', value: ch, label: 'حرف ' + arLetterName(ch), correct: c2, key: ch });
+      return {
+        key: it.id, text: `بأي حرف تبدأ كلمة «${it.ar}»؟`, visual: { t: 'emoji', v: it.e },
+        options: build(o(c, true), wrong.map(w => o(w[0], false))), answer: 'حرف ' + arLetterName(c),
+      };
+    }
+    const c = it.en[0].toUpperCase();
+    const wrong = sample(EN_LETTERS.filter(l => l !== c), ctx.n - 1);
+    const o = (ch, c2) => ({ kind: 'letter', value: ch, label: ch, correct: c2, key: ch });
+    return {
+      key: it.id, text: `Which letter does “${it.en}” start with?`, visual: { t: 'emoji', v: it.e },
+      options: build(o(c, true), wrong.map(w => o(w, false))), answer: `${c}, ${it.en}`,
+    };
+  },
+
+  startsWith(ctx) {
+    const ok = (i) => ctx.lang === 'ar' ? arFirstLetter(i.ar) && !i.ar.startsWith('ال') : /^[a-z]/i.test(i.en);
+    const first = (i) => ctx.lang === 'ar' ? arFirstLetter(i.ar) : i.en[0].toUpperCase();
+    const pool = ITEMS.filter(i => ok(i) && !ctx.used.has(i.id));
+    const it = pick(pool);
+    const c = first(it);
+    const wrong = sample(ITEMS.filter(i => ok(i) && first(i) !== c), ctx.n - 1);
+    return {
+      key: it.id,
+      text: T(ctx.lang, `أي صورة تبدأ بحرف ${arLetterName(c)}؟`, `Which picture starts with the letter ${c}?`),
+      visual: { t: 'letter', v: c },
+      options: build(emojiOpt(it, ctx.lang, true), wrong.map(w => emojiOpt(w, ctx.lang, false))),
+      answer: nm(it, ctx.lang),
+    };
+  },
+
+  missingLetter(ctx) {
+    if (ctx.lang === 'ar') {
+      const pool = ITEMS.filter(i => !ctx.used.has(i.id) && !i.ar.includes(' ') && i.ar.length >= 3 && arFirstLetter(i.ar) && !i.ar.startsWith('ال'));
+      const it = pick(pool);
+      const c = arFirstLetter(it.ar);
+      const wrong = sample(AR_LETTERS.filter(l => l[0] !== c), ctx.n - 1);
+      const o = (ch, c2) => ({ kind: 'letter', value: ch, label: 'حرف ' + arLetterName(ch), correct: c2, key: ch });
+      return {
+        key: it.id, text: 'أكمل الكلمة بالحرف الناقص', visual: { t: 'emojiWord', e: it.e, w: '؟' + it.ar.slice(1) },
+        options: build(o(c, true), wrong.map(w => o(w[0], false))), answer: it.ar,
+      };
+    }
+    const pool = ITEMS.filter(i => !ctx.used.has(i.id) && /^[a-z]{3,7}$/.test(i.en));
+    const it = pick(pool);
+    const w = it.en;
+    const idx = rnd(w.length);
+    const c = w[idx];
+    const wrong = sample(EN_LETTERS.map(l => l.toLowerCase()).filter(l => l !== c), ctx.n - 1);
+    const o = (ch, c2) => ({ kind: 'letter', value: ch, label: ch, correct: c2, key: ch });
+    return {
+      key: it.id, text: 'Find the missing letter', visual: { t: 'emojiWord', e: it.e, w: w.slice(0, idx) + '_' + w.slice(idx + 1), ltr: true },
+      options: build(o(c, true), wrong.map(x => o(x, false))), answer: w,
+    };
+  },
+
+  // ---- الألوان ----
+  colorFind(ctx) {
+    const lvl = COLOR_LEVELS[ctx.age];
+    const c = COLOR[pick(lvl.filter(x => !ctx.used.has('c' + x)))];
+    const wrong = sample(lvl.filter(x => x !== c.id), ctx.n - 1).map(x => COLOR[x]);
+    const o = (cc, ok) => ({ kind: 'color', value: cc.hex, label: nm(cc, ctx.lang), correct: ok, key: cc.id });
+    return {
+      key: 'c' + c.id, text: T(ctx.lang, `أين اللون ${c.arDef}؟`, `Find the color ${c.en}`),
+      options: build(o(c, true), wrong.map(w => o(w, false))), answer: nm(c, ctx.lang),
+    };
+  },
+
+  colorOf(ctx) {
+    const lvl = COLOR_LEVELS[ctx.age];
+    const pool = ITEMS.filter(i => i.color && lvl.includes(i.color) && !ctx.used.has(i.id) && ['fruit', 'veg', 'animal', 'nature', 'transport'].includes(i.cat));
+    const it = pick(pool);
+    const c = COLOR[it.color];
+    const wrong = sample(lvl.filter(x => x !== c.id), ctx.n - 1).map(x => COLOR[x]);
+    const o = (cc, ok) => ({ kind: 'color', value: cc.hex, label: nm(cc, ctx.lang), correct: ok, key: cc.id });
+    return {
+      key: it.id, text: T(ctx.lang, `ما لون ${def(it)}؟`, `What color is the ${it.en}?`), visual: { t: 'emoji', v: it.e },
+      options: build(o(c, true), wrong.map(w => o(w, false))), answer: nm(c, ctx.lang),
+    };
+  },
+
+  colorItem(ctx) {
+    const lvl = COLOR_LEVELS[ctx.age];
+    const colored = ITEMS.filter(i => i.color && lvl.includes(i.color));
+    const cid = pick([...new Set(colored.map(i => i.color))].filter(x => !ctx.used.has('ci' + x)));
+    if (!cid) return null;
+    const c = COLOR[cid];
+    const it = pick(colored.filter(i => i.color === cid));
+    const wrong = [];
+    const usedColors = new Set([cid]);
+    for (const w of shuffle(colored)) {
+      if (wrong.length >= ctx.n - 1) break;
+      if (!usedColors.has(w.color)) { wrong.push(w); usedColors.add(w.color); }
+    }
+    return {
+      key: 'ci' + cid, text: T(ctx.lang, `أي شيء لونه ${c.ar}؟`, `Which one is ${c.en}?`),
+      options: build(emojiOpt(it, ctx.lang, true), wrong.map(w => emojiOpt(w, ctx.lang, false))), answer: nm(it, ctx.lang),
+    };
+  },
+
+  colorMix(ctx) {
+    const m = pick(COLOR_MIX.filter(x => !ctx.used.has('m' + x.r)));
+    if (!m) return null;
+    const [a, b, r] = [COLOR[m.a], COLOR[m.b], COLOR[m.r]];
+    const wrong = sample(COLORS.filter(c => ![m.a, m.b, m.r].includes(c.id)), ctx.n - 1);
+    const o = (cc, ok) => ({ kind: 'color', value: cc.hex, label: nm(cc, ctx.lang), correct: ok, key: cc.id });
+    return {
+      key: 'm' + m.r,
+      text: T(ctx.lang, `ماذا نحصل إذا خلطنا ${a.arDef} مع ${b.arDef}؟`, `What do we get if we mix ${a.en} and ${b.en}?`),
+      visual: { t: 'mix', a: a.hex, b: b.hex },
+      options: build(o(r, true), wrong.map(w => o(w, false))), answer: nm(r, ctx.lang),
+    };
+  },
+
+  colorWord(ctx) {
+    const lvl = COLOR_LEVELS[ctx.age];
+    const c = COLOR[pick(lvl.filter(x => !ctx.used.has('c' + x)))];
+    const wrong = sample(lvl.filter(x => x !== c.id), ctx.n - 1).map(x => COLOR[x]);
+    const o = (cc, ok) => ({ kind: 'color', value: cc.hex, label: nm(cc, ctx.lang), correct: ok, key: cc.id });
+    return {
+      key: 'c' + c.id, text: T(ctx.lang, 'اقرأ اسم اللون ثم اختره', 'Read the color word and pick it'),
+      visual: { t: 'word', v: nm(c, ctx.lang) },
+      options: build(o(c, true), wrong.map(w => o(w, false))), answer: nm(c, ctx.lang),
+    };
+  },
+
+  // ---- الأشكال ----
+  shapeFind(ctx) {
+    const lvl = SHAPES.filter(s => s.lvl <= ctx.age);
+    const s = pick(lvl.filter(x => !ctx.used.has('s' + x.id)));
+    const wrong = sample(lvl.filter(x => x.id !== s.id), ctx.n - 1);
+    const cols = shuffle(SHAPE_COLORS);
+    const o = (sh, ok, i) => ({ kind: 'shape', value: sh.id, color: cols[i % cols.length], label: nm(sh, ctx.lang), correct: ok, key: sh.id });
+    return {
+      key: 's' + s.id, text: T(ctx.lang, `أين ${s.arDef}؟`, `Find the ${s.en}`),
+      options: build(o(s, true, 0), wrong.map((w, i) => o(w, false, i + 1))), answer: nm(s, ctx.lang),
+    };
+  },
+
+  shapeColor(ctx) {
+    const lvl = SHAPES.filter(s => s.lvl <= ctx.age);
+    const cl = COLORS.filter(c => ['red', 'blue', 'yellow', 'green'].includes(c.id));
+    const s = pick(lvl), c = pick(cl);
+    if (ctx.used.has('sc' + s.id + c.id)) return null;
+    const opts = [{ kind: 'shape', value: s.id, color: c.hex, label: T(ctx.lang, s.ar + ' ' + c.ar, c.en + ' ' + s.en), correct: true, key: 'ok' }];
+    // نفس الشكل بلون آخر + أشكال أخرى بنفس اللون
+    const other = cl.filter(x => x.id !== c.id);
+    const shapesOther = lvl.filter(x => x.id !== s.id);
+    const cand = shuffle([
+      ...other.map(x => ({ kind: 'shape', value: s.id, color: x.hex, label: '', correct: false, key: s.id + x.id })),
+      ...shapesOther.map(x => ({ kind: 'shape', value: x.id, color: c.hex, label: '', correct: false, key: x.id + c.id })),
+    ]).slice(0, ctx.n - 1);
+    const sName = ctx.lang === 'ar' ? s.arDef + ' ' + (s.id === 'circle' || s.id === 'star' ? femColor(c.id) : c.arDef) : `the ${c.en} ${s.en}`;
+    return {
+      key: 'sc' + s.id + c.id, text: T(ctx.lang, `أين ${sName}؟`, `Find ${sName}`),
+      options: shuffle([...opts, ...cand]), answer: T(ctx.lang, sName, sName),
+    };
+  },
+
+  shapeName(ctx) {
+    const lvl = SHAPES.filter(s => s.lvl <= ctx.age);
+    const s = pick(lvl.filter(x => !ctx.used.has('s' + x.id)));
+    const wrong = sample(lvl.filter(x => x.id !== s.id), ctx.n - 1);
+    const o = (sh, ok) => ({ kind: 'text', value: nm(sh, ctx.lang), label: nm(sh, ctx.lang), correct: ok, key: sh.id });
+    return {
+      key: 's' + s.id, text: T(ctx.lang, 'ما اسم هذا الشكل؟', 'What is this shape called?'),
+      visual: { t: 'shape', id: s.id, color: pick(SHAPE_COLORS) },
+      options: build(o(s, true), wrong.map(w => o(w, false))), answer: nm(s, ctx.lang),
+    };
+  },
+
+  shapeSides(ctx) {
+    const s = pick(SHAPES.filter(x => x.sides > 0 && x.lvl <= ctx.age && !ctx.used.has('sd' + x.id)));
+    if (!s) return null;
+    const wrong = sample([3, 4, 5, 6].filter(x => x !== s.sides), Math.min(3, ctx.n - 1));
+    return {
+      key: 'sd' + s.id, text: T(ctx.lang, 'كم ضلعاً لهذا الشكل؟', 'How many sides does this shape have?'),
+      visual: { t: 'shape', id: s.id, color: pick(SHAPE_COLORS) },
+      options: build(numOpt(s.sides, ctx.lang, true), wrong.map(w => numOpt(w, ctx.lang, false))), answer: String(s.sides),
+    };
+  },
+
+  shapeObject(ctx) {
+    const pool = SHAPE_OBJECTS.filter(o => SHAPE[o.shape].lvl <= ctx.age && !ctx.used.has('so' + o.e));
+    const ob = pick(pool);
+    if (!ob) return null;
+    const s = SHAPE[ob.shape];
+    const wrong = sample(SHAPES.filter(x => x.lvl <= ctx.age && x.id !== s.id && !(s.id === 'rectangle' && x.id === 'square') && !(s.id === 'square' && x.id === 'rectangle')), ctx.n - 1);
+    const cols = shuffle(SHAPE_COLORS);
+    const o = (sh, ok, i) => ({ kind: 'shape', value: sh.id, color: cols[i], label: nm(sh, ctx.lang), correct: ok, key: sh.id });
+    return {
+      key: 'so' + ob.e, text: T(ctx.lang, 'ما شكل هذا الشيء؟', 'What shape is this?'), visual: { t: 'emoji', v: ob.e },
+      options: build(o(s, true, 0), wrong.map((w, i) => o(w, false, i + 1))), answer: nm(s, ctx.lang),
+    };
+  },
+
+  // ---- الأرقام ----
+  count(ctx) {
+    const max = [[3, 5, 5], [6, 8, 10], [10, 15, 20]][ctx.age][ctx.stage] || 5;
+    const n = 1 + rnd(max);
+    if (ctx.used.has('cnt' + n)) return null;
+    const e = pick(COUNT_EMOJIS);
+    const wrong = nearNumbers(n, ctx.n - 1, 1, Math.max(max, 4));
+    return {
+      key: 'cnt' + n, text: T(ctx.lang, 'عُدّ معي! كم عددها؟', 'Let\'s count! How many?'),
+      visual: { t: 'emojis', v: Array(n).fill(e) },
+      options: build(numOpt(n, ctx.lang, true), wrong.map(w => numOpt(w, ctx.lang, false))), answer: numWord(n, ctx.lang),
+    };
+  },
+
+  findNumber(ctx) {
+    const max = [5, 10, 20][ctx.age];
+    const n = rnd(max) + 1;
+    if (ctx.used.has('fn' + n)) return null;
+    const wrong = sample(Array.from({ length: max + 1 }, (_, i) => i).filter(x => x !== n && x > 0), ctx.n - 1);
+    return {
+      key: 'fn' + n, text: T(ctx.lang, `أين الرقم ${numWord(n, 'ar')}؟`, `Find the number ${numWord(n, 'en')}`),
+      options: build(numOpt(n, ctx.lang, true), wrong.map(w => numOpt(w, ctx.lang, false))), answer: numWord(n, ctx.lang),
+    };
+  },
+
+  more(ctx) {
+    const max = ctx.age === 0 ? 5 : 9;
+    const nums = sample(Array.from({ length: max }, (_, i) => i + 1), ctx.n);
+    const top = Math.max(...nums);
+    const e = pick(COUNT_EMOJIS);
+    return {
+      key: 'more' + nums.join(), text: T(ctx.lang, 'أين المجموعة الأكثر؟', 'Which group has more?'),
+      options: shuffle(nums.map(k => ({ kind: 'group', value: e, count: k, label: numWord(k, ctx.lang), correct: k === top, key: 'g' + k }))),
+      answer: numWord(top, ctx.lang),
+    };
+  },
+
+  bigger(ctx) {
+    const max = [5, 10, 20][ctx.age];
+    const nums = sample(Array.from({ length: max }, (_, i) => i + 1), ctx.n);
+    const small = ctx.age >= 2 && Math.random() < 0.4;
+    const target = small ? Math.min(...nums) : Math.max(...nums);
+    return {
+      key: 'big' + nums.join(),
+      text: small ? T(ctx.lang, 'أي رقم هو الأصغر؟', 'Which number is the smallest?') : T(ctx.lang, 'أي رقم هو الأكبر؟', 'Which number is the biggest?'),
+      options: shuffle(nums.map(k => numOpt(k, ctx.lang, k === target))), answer: numWord(target, ctx.lang),
+    };
+  },
+
+  matchGroup(ctx) {
+    const n = 1 + rnd(8);
+    if (ctx.used.has('mg' + n)) return null;
+    const e = pick(COUNT_EMOJIS);
+    const wrong = nearNumbers(n, ctx.n - 1, 1, 9);
+    return {
+      key: 'mg' + n, text: T(ctx.lang, 'أي مجموعة عددها مثل هذا الرقم؟', 'Which group matches this number?'),
+      visual: { t: 'number', v: n },
+      options: shuffle([n, ...wrong].map(k => ({ kind: 'group', value: e, count: k, label: numWord(k, ctx.lang), correct: k === n, key: 'g' + k }))),
+      answer: numWord(n, ctx.lang),
+    };
+  },
+
+  add(ctx) {
+    const lim = ctx.age <= 1 ? 6 : 12;
+    const a = 1 + rnd(lim), b = 1 + rnd(Math.min(lim, 20 - a));
+    const s = a + b;
+    if (ctx.used.has('add' + a + b)) return null;
+    const wrong = nearNumbers(s, ctx.n - 1, 1, 20);
+    const visual = ctx.age <= 1
+      ? { t: 'eq', a, b, op: '+', e: pick(COUNT_EMOJIS) }
+      : { t: 'eq', a, b, op: '+' };
+    return {
+      key: 'add' + a + b, text: T(ctx.lang, 'كم المجموع؟', 'How many altogether?'),
+      say: T(ctx.lang, `${a} زائد ${b} يساوي كم؟`, `What is ${a} plus ${b}?`),
+      visual, options: build(numOpt(s, ctx.lang, true), wrong.map(w => numOpt(w, ctx.lang, false))),
+      answer: T(ctx.lang, `${a} زائد ${b} يساوي ${s}`, `${a} plus ${b} equals ${s}`),
+    };
+  },
+
+  sub(ctx) {
+    const a = 3 + rnd(13), b = 1 + rnd(a - 1);
+    const r = a - b;
+    if (ctx.used.has('sub' + a + b)) return null;
+    const wrong = nearNumbers(r, ctx.n - 1, 0, 20);
+    return {
+      key: 'sub' + a + b, text: T(ctx.lang, 'كم يبقى؟', 'What is left?'),
+      say: T(ctx.lang, `${a} ناقص ${b} يساوي كم؟`, `What is ${a} minus ${b}?`),
+      visual: { t: 'eq', a, b, op: '−' }, options: build(numOpt(r, ctx.lang, true), wrong.map(w => numOpt(w, ctx.lang, false))),
+      answer: T(ctx.lang, `${a} ناقص ${b} يساوي ${r}`, `${a} minus ${b} equals ${r}`),
+    };
+  },
+
+  after(ctx) {
+    const before = Math.random() < 0.4;
+    const n = before ? 1 + rnd(19) : rnd(19);
+    const r = before ? n - 1 : n + 1;
+    if (ctx.used.has('af' + n + before)) return null;
+    const wrong = nearNumbers(r, ctx.n - 1, 0, 20).filter(x => x !== n);
+    while (wrong.length < ctx.n - 1) { const x = rnd(21); if (x !== r && x !== n && !wrong.includes(x)) wrong.push(x); }
+    return {
+      key: 'af' + n + before,
+      text: before ? T(ctx.lang, 'ما الرقم الذي يأتي قبل هذا الرقم؟', 'Which number comes before this one?') : T(ctx.lang, 'ما الرقم الذي يأتي بعد هذا الرقم؟', 'Which number comes after this one?'),
+      say: before ? T(ctx.lang, `ما الرقم الذي يأتي قبل ${n}؟`, `Which number comes before ${n}?`) : T(ctx.lang, `ما الرقم الذي يأتي بعد ${n}؟`, `Which number comes after ${n}?`),
+      visual: { t: 'number', v: n },
+      options: build(numOpt(r, ctx.lang, true), wrong.map(w => numOpt(w, ctx.lang, false))), answer: numWord(r, ctx.lang),
+    };
+  },
+};
+
+function femColor(id) {
+  return { red: 'الحمراء', blue: 'الزرقاء', yellow: 'الصفراء', green: 'الخضراء' }[id] || COLOR[id].arDef;
+}
+
+// ---------- العوالم (الخارطة) ----------
+// pools[age][stage] = قائمة [مولّد, معاملات]
+const A = (cats) => ({ cats });
+export const WORLDS = [
+  {
+    id: 'animals', icon: '🐾', ar: 'عالم الحيوانات', en: 'Animals', color: '#22c55e', bg: '#dcfce7', deco: ['🌳', '🌿', '🍄', '🌴'], sticker: '🦁',
+    pools: [
+      [[['find', A(['animal'])]], [['find', A(['animal'])], ['sound']], [['sound'], ['fact', { key: 'animal' }], ['find', A(['animal'])]]],
+      [[['find', A(['animal'])], ['sound']], [['sound'], ['fact', { key: 'animal' }]], [['fact', { key: 'animal' }], ['oddOne', { groups: [['animal']] }], ['find', A(['animal'])]]],
+      [[['whatIs', A(['animal'])], ['sound'], ['fact', { key: 'animal' }]], [['fact', { key: 'animal' }], ['oddOne', { groups: [['animal']] }], ['wordToPic', A(['animal'])]], [['fact', { key: 'animal' }], ['whatIs', A(['animal'])], ['firstLetter', A(['animal'])]]],
+    ],
+  },
+  {
+    id: 'food', icon: '🍎', ar: 'بستان الفواكه والخضار', en: 'Fruits & Veggies', color: '#ef4444', bg: '#fee2e2', deco: ['🧺', '🌱', '🍃', '🌻'], sticker: '🍓',
+    pools: [
+      [[['find', A(['fruit'])]], [['find', A(['fruit', 'veg'])], ['colorOf']], [['find', A(['fruit', 'veg'])], ['fact', { key: 'food' }]]],
+      [[['find', A(['fruit', 'veg'])], ['fact', { key: 'food' }]], [['colorOf'], ['fact', { key: 'food' }], ['find', A(['fruit', 'veg'])]], [['oddOne', { groups: [['fruit'], ['veg']] }], ['fact', { key: 'food' }], ['colorItem']]],
+      [[['whatIs', A(['fruit', 'veg'])], ['fact', { key: 'food' }]], [['oddOne', { groups: [['fruit'], ['veg']] }], ['fact', { key: 'food' }], ['wordToPic', A(['fruit', 'veg'])]], [['fact', { key: 'food' }], ['whatIs', A(['fruit', 'veg'])], ['firstLetter', A(['fruit', 'veg'])], ['oddOne', { groups: [['fruit'], ['veg']] }]]],
+    ],
+  },
+  {
+    id: 'colors', icon: '🎨', ar: 'مدينة الألوان', en: 'Colors', color: '#a855f7', bg: '#f3e8ff', deco: ['🎈', '🖍️', '🌈', '🎨'], sticker: '🌈',
+    pools: [
+      [[['colorFind']], [['colorFind'], ['colorOf']], [['colorOf'], ['colorItem']]],
+      [[['colorFind'], ['colorOf']], [['colorOf'], ['colorItem']], [['colorItem'], ['colorOf'], ['colorMix']]],
+      [[['colorOf'], ['colorWord']], [['colorItem'], ['colorMix']], [['colorMix'], ['colorWord'], ['colorItem']]],
+    ],
+  },
+  {
+    id: 'shapes', icon: '🔷', ar: 'جزيرة الأشكال', en: 'Shapes', color: '#3b82f6', bg: '#dbeafe', deco: ['✨', '🔺', '🟡', '🟩'], sticker: '⭐',
+    pools: [
+      [[['shapeFind']], [['shapeFind']], [['shapeFind'], ['shapeColor']]],
+      [[['shapeFind']], [['shapeFind'], ['shapeObject'], ['shapeColor']], [['shapeObject'], ['shapeColor'], ['shapeFind']]],
+      [[['shapeName'], ['shapeFind']], [['shapeSides'], ['shapeObject']], [['shapeName'], ['shapeSides'], ['shapeObject']]],
+    ],
+  },
+  {
+    id: 'numbers', icon: '🔢', ar: 'وادي الأرقام', en: 'Numbers', color: '#f59e0b', bg: '#fef3c7', deco: ['🧮', '🎲', '🪀', '🧩'], sticker: '🎲',
+    pools: [
+      [[['count']], [['count'], ['findNumber']], [['more'], ['count'], ['findNumber']]],
+      [[['count'], ['findNumber']], [['bigger'], ['matchGroup'], ['count']], [['add'], ['bigger'], ['count']]],
+      [[['count'], ['bigger']], [['add'], ['after']], [['add'], ['sub'], ['after'], ['bigger']]],
+    ],
+  },
+  {
+    id: 'letters', icon: '🔤', ar: 'قلعة الحروف', en: 'Letters', color: '#ec4899', bg: '#fce7f3', deco: ['📚', '✏️', '📝', '🏰'], sticker: '📚',
+    pools: [
+      [[['letterFind']], [['letterFind']], [['letterFind'], ['firstLetter']]],
+      [[['letterFind']], [['firstLetter'], ['letterFind']], [['startsWith'], ['firstLetter']]],
+      [[['firstLetter'], ['startsWith'], ['letterFind']], [['missingLetter'], ['wordToPic', A(['animal', 'fruit', 'object'])]], [['whatIs', A(['animal', 'fruit', 'veg', 'object'])], ['missingLetter'], ['startsWith']]],
+    ],
+  },
+  {
+    id: 'body', icon: '🖐️', ar: 'جسمي العجيب', en: 'My Body', color: '#f97316', bg: '#ffedd5', deco: ['💧', '🪥', '🧼', '🍼'], sticker: '💪',
+    pools: [
+      [[['find', A(['body'])]], [['find', A(['body'])], ['fact', { key: 'body' }]], [['fact', { key: 'body' }]]],
+      [[['find', A(['body'])], ['fact', { key: 'body' }]], [['fact', { key: 'body' }], ['find', A(['body'])]], [['fact', { key: 'body' }], ['oddOne', { groups: [['body']] }]]],
+      [[['whatIs', A(['body'])], ['fact', { key: 'body' }]], [['fact', { key: 'body' }], ['wordToPic', A(['body'])]], [['fact', { key: 'body' }], ['oddOne', { groups: [['body']] }], ['firstLetter', A(['body'])]]],
+    ],
+  },
+  {
+    id: 'transport', icon: '🚗', ar: 'طريق المواصلات', en: 'Vehicles', color: '#0ea5e9', bg: '#e0f2fe', deco: ['🚦', '🛣️', '⛽', '🏁'], sticker: '🚀',
+    pools: [
+      [[['find', A(['transport'])]], [['find', A(['transport'])], ['fact', { key: 'transport' }]], [['fact', { key: 'transport' }], ['find', A(['transport'])]]],
+      [[['find', A(['transport'])], ['fact', { key: 'transport' }]], [['fact', { key: 'transport' }], ['find', A(['transport'])]], [['fact', { key: 'transport' }], ['oddOne', { groups: [['transport']] }]]],
+      [[['whatIs', A(['transport'])], ['fact', { key: 'transport' }]], [['fact', { key: 'transport' }], ['wordToPic', A(['transport'])]], [['fact', { key: 'transport' }], ['oddOne', { groups: [['transport']] }], ['whatIs', A(['transport'])]]],
+    ],
+  },
+  {
+    id: 'home', icon: '🏠', ar: 'بيتي وملابسي', en: 'Home & Clothes', color: '#14b8a6', bg: '#ccfbf1', deco: ['🪴', '🖼️', '🧸', '🕯️'], sticker: '🧸',
+    pools: [
+      [[['find', A(['furniture', 'object'])]], [['find', A(['clothes'])], ['fact', { key: 'home' }]], [['fact', { key: 'home' }], ['find', A(['furniture', 'object', 'clothes'])]]],
+      [[['find', A(['furniture', 'object', 'clothes'])], ['fact', { key: 'home' }]], [['fact', { key: 'home' }]], [['fact', { key: 'home' }], ['oddOne', { groups: [['clothes'], ['furniture']] }]]],
+      [[['whatIs', A(['furniture', 'object', 'clothes'])], ['fact', { key: 'home' }]], [['fact', { key: 'home' }], ['wordToPic', A(['furniture', 'object', 'clothes'])]], [['fact', { key: 'home' }], ['oddOne', { groups: [['clothes'], ['furniture'], ['object']] }], ['whatIs', A(['clothes'])]]],
+    ],
+  },
+  {
+    id: 'jobs', icon: '👩‍🚒', ar: 'مدينة المهن', en: 'Jobs', color: '#6366f1', bg: '#e0e7ff', deco: ['🏥', '🏫', '🏢', '🏗️'], sticker: '🧑‍🚀',
+    pools: [
+      [[['find', A(['job'])]], [['find', A(['job'])], ['tool']], [['fact', { key: 'job' }], ['tool']]],
+      [[['find', A(['job'])], ['tool']], [['fact', { key: 'job' }], ['tool']], [['fact', { key: 'job' }], ['tool'], ['find', A(['job'])]]],
+      [[['whatIs', A(['job'])], ['tool']], [['fact', { key: 'job' }], ['wordToPic', A(['job'])]], [['fact', { key: 'job' }], ['tool'], ['whatIs', A(['job'])]]],
+    ],
+  },
+  {
+    id: 'nature', icon: '🌦️', ar: 'سماء الطبيعة', en: 'Nature & Weather', color: '#10b981', bg: '#d1fae5', deco: ['🌼', '🍂', '🌾', '🦋'], sticker: '🌍',
+    pools: [
+      [[['find', A(['nature'])]], [['find', A(['nature'])], ['fact', { key: 'nature' }]], [['fact', { key: 'nature' }], ['find', A(['nature'])]]],
+      [[['find', A(['nature'])], ['fact', { key: 'nature' }]], [['fact', { key: 'nature' }]], [['fact', { key: 'nature' }], ['oddOne', { groups: [['nature']] }]]],
+      [[['whatIs', A(['nature'])], ['fact', { key: 'nature' }]], [['fact', { key: 'nature' }], ['wordToPic', A(['nature'])]], [['fact', { key: 'nature' }], ['whatIs', A(['nature'])], ['oddOne', { groups: [['nature']] }]]],
+    ],
+  },
+  {
+    id: 'review', icon: '🏆', ar: 'قمة الأبطال', en: 'Champions Peak', color: '#eab308', bg: '#fef9c3', deco: ['🏆', '🎖️', '👑', '🎉'], sticker: '👑',
+    review: true,
+  },
+];
+
+export const STAGES_PER_WORLD = 3;
+export const QUESTIONS_PER_STAGE = [5, 6, 8];
+
+// عدد الخيارات حسب العمر والمرحلة
+function optionCount(age, stage) {
+  if (age === 0) return stage === 0 ? 2 : 3;
+  if (age === 1) return 3;
+  return stage === 0 ? 3 : 4;
+}
+
+export function makeStage(lang, age, worldIdx, stage) {
+  const w = WORLDS[worldIdx];
+  let pool;
+  if (w.review) {
+    // مراجعة: خليط من كل العوالم
+    const st = Math.min(2, stage + (age > 0 ? 1 : 0));
+    pool = WORLDS.filter(x => !x.review).flatMap(x => x.pools[age][Math.min(st, 2)]);
+  } else {
+    pool = w.pools[age][stage];
+  }
+  const count = QUESTIONS_PER_STAGE[age] + (w.review ? 2 : 0);
+  const ctx = { lang, age, stage, n: optionCount(age, w.review ? 2 : stage), used: new Set() };
+  const qs = [];
+  let order = shuffle(pool);
+  let guard = 0, fails = 0;
+  while (qs.length < count && guard++ < 400) {
+    if (!order.length) order = shuffle(pool);
+    const [g, args] = order.shift();
+    let q = null;
+    try { q = G[g](ctx, args || {}); } catch (e) { q = null; } // مجموعة نفدت
+    if (!q || ctx.used.has(q.key) || q.options.length < 2 || (qs.length && qs[qs.length - 1].key === q.key)) {
+      // إذا نفدت العناصر نسمح بالتكرار (مع منع تكرار السؤال نفسه مباشرة)
+      if (++fails > 25) { ctx.used = new Set(qs.length ? [qs[qs.length - 1].key] : []); fails = 0; }
+      continue;
+    }
+    ctx.used.add(q.key);
+    q.lang = lang;
+    qs.push(q);
+  }
+  return qs;
+}
