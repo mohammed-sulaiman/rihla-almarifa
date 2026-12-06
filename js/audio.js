@@ -168,9 +168,15 @@ export function speak(text, lang = 'ar') {
     try {
       speechSynthesis.cancel();
       let clean = text.replace(/[«»“”"–·]/g, ' ').replace(/\s+/g, ' ').trim();
-      // الوقف على التاء المربوطة: نُبقي «ة» بلا سكون، فينطقها المحرك هاءً عند الوقف (الغابه)
-      // (استبدالها بـ«ه» يُفقد المحرك الكلمة من قاموسه فيخطئ: الصورة ← الصُّوَرَه)
-      if (lang === 'ar') clean = clean.replace(/ةْ/g, 'ة');
+      // الوقف على التاء المربوطة يكون بالهاء: الغابةْ ← الغابهْ
+      // وفي الكلمة نفسها نضع سكوناً على حرف المد (و بعد ضمة، ي بعد كسرة) حتى لا يقرأه المحرك حرفاً متحركاً:
+      // الصُّورَةْ ← الصُّوْرَهْ
+      if (lang === 'ar') {
+        clean = clean.replace(/[^\s،:!?؟.]+ة(?:ْ|(?=[\s،:!?؟.]|$))/g, (w) => w
+          .replace(/(\u064F\u0651?)و(?![\u064B-\u0652])/g, '$1وْ')
+          .replace(/(\u0650\u0651?)ي(?![\u064B-\u0652])/g, '$1يْ')
+          .replace(/ةْ?$/, 'هْ'));
+      }
       const u = new SpeechSynthesisUtterance(clean);
       u.lang = lang === 'ar' ? 'ar-SA' : 'en-US';
       const v = bestVoice(lang);
