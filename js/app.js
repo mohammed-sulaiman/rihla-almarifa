@@ -185,7 +185,7 @@ function homeScreen(greet = false) {
   });
   on('.section-btn', (e, el) => {
     sfx.whoosh(); mapScreen(el.dataset.lang);
-    if (store.settings.voice && !voiceWarned[el.dataset.lang] && !hasVoice(el.dataset.lang)) { voiceWarned[el.dataset.lang] = 1; voiceHelp(el.dataset.lang); }
+    if (store.settings.voice && !store.settings.hideVoiceHelp && !voiceWarned[el.dataset.lang] && !hasVoice(el.dataset.lang)) { voiceWarned[el.dataset.lang] = 1; voiceHelp(el.dataset.lang); }
   });
   if (greet) speak(`مَرْحَبًا يَا ${p.name}! ${gv('ماذا تريد أن تتعلم اليوم؟')}`, 'ar');
 }
@@ -591,7 +591,7 @@ function settingsScreen() {
             <button data-v="eastern" class="${s.digits === 'eastern' ? 'sel' : ''}">١٢٣</button><button data-v="western" class="${s.digits === 'western' ? 'sel' : ''}">123</button></div></div>
           ${noAr || noEn ? `<div class="note">⚠️ لم يُعثر على صوت ${noAr ? 'عربي' : ''}${noAr && noEn ? ' و' : ''}${noEn ? 'إنجليزي' : ''} في هذا الجهاز. يمكنك تثبيته من إعدادات الجهاز: <b>تحويل النص إلى كلام</b> (أندرويد) أو <b>الإعدادات ← تسهيلات الاستخدام ← المحتوى المنطوق</b> (آيفون).</div>` : ''}
           <div class="hint-text" style="font-size:13px;direction:ltr;text-align:center">${voiceList()}</div>
-          <div style="text-align:center;margin-top:10px"><button class="btn small white" id="test">🔊 تجربة الصوت</button></div>
+          <div style="text-align:center;margin-top:10px"><button class="btn small white" id="test">🔊 تجربة الصوت</button> <button class="btn small white" id="vhelp">🛠️ طريقة تفعيل الصوت العربي</button></div>
         </div>
         ${p ? `<div class="card" style="margin-top:16px">
           <div class="set-row"><span><span class="emo">${p.avatar}</span> ${esc(p.name)}<small>العمر: ${AGES[p.age].label}</small></span><button class="btn small" id="edit">✏️ تعديل</button></div>
@@ -612,6 +612,7 @@ function settingsScreen() {
     seg.querySelectorAll('button').forEach(x => x.classList.toggle('sel', x === b)); save(); configureAudio(s);
   })));
   on('#test', async () => { await speak(PHRASE_V['مرحباً، أنا بومي!'], 'ar'); speak('Hello, I am Bumi!', 'en'); });
+  on('#vhelp', () => voiceHelp('ar'));
   on('#edit', () => profileEdit(p));
   on('#reset', () => confirmBox('إعادة التقدم؟', `سيتم مسح كل النجوم والملصقات الخاصة بـ ${esc(p.name)}`, () => { p.progress = { ar: [], en: [] }; p.stickers = { ar: [], en: [] }; save(); settingsScreen(); }));
   on('#del', () => confirmBox('حذف الملف؟', `سيتم حذف ${esc(p.name)} وكل تقدمه`, () => { store.profiles = store.profiles.filter(x => x !== p); store.current = null; save(); store.profiles.length ? profilesScreen() : startScreen(); }));
@@ -849,16 +850,21 @@ const voiceWarned = {};
 function voiceHelp(lang) {
   const n = lang === 'ar' ? 'العربي' : 'الإنجليزي';
   const L = lang === 'ar' ? 'العربية' : 'الإنجليزية';
-  modal(`<div class="emo" style="font-size:64px">🔇</div>
-    <h2>لا يوجد صوت ${n.slice(2)} في هذا الجهاز</h2>
-    <p style="text-align:right;line-height:1.7">التطبيق يستخدم أصوات الجهاز للنطق. لتثبيت الصوت ${n}:</p>
-    <div class="note" style="text-align:right">
-      <b>أندرويد:</b> الإعدادات ← ابحث عن «تحويل النص إلى كلام» ← اختر المحرك <b>Google</b> ← ⚙️ ← <b>تثبيت بيانات الصوت</b> ← ${L} ← تنزيل.<br>
-      <small>(في سامسونج: الإدارة العامة ← تحويل النص إلى كلام ← المحرك المفضّل: Google)</small><br><br>
+  const hidden = !!store.settings.hideVoiceHelp;
+  modal(`<div class="vhelp">
+    <div class="emo" style="font-size:40px;line-height:1">🔇</div>
+    <h2>لا يوجد صوت ${n.slice(2)} في الجهاز</h2>
+    <p>التطبيق ينطق بأصوات الجهاز. لتثبيت الصوت ${n}:</p>
+    <div class="note">
+      <b>أندرويد:</b> الإعدادات ← ابحث عن «تحويل النص إلى كلام» ← المحرك <b>Google</b> ← ⚙️ ← <b>تثبيت بيانات الصوت</b> ← ${L} ← تنزيل.<br>
+      <small>(سامسونج: الإدارة العامة ← تحويل النص إلى كلام ← المحرك المفضّل: Google)</small><br>
       <b>آيفون:</b> الإعدادات ← تسهيلات الاستخدام ← المحتوى المنطوق ← الأصوات ← ${L} ← تنزيل صوت.
     </div>
-    <p class="hint-text">بعد التثبيت أغلق التطبيق وافتحه من جديد. يُفضّل استخدام متصفح Chrome على أندرويد وSafari على آيفون.</p>
-    <button class="btn" data-close>حسناً</button>`, true);
+    <p class="hint-text">بعد التثبيت أغلق التطبيق وافتحه من جديد. يُفضّل Chrome على أندرويد وSafari على آيفون.</p>
+    <label class="dont-show"><input type="checkbox" id="vhide" ${hidden ? 'checked' : ''}> لا تُظهر هذه الرسالة مرة أخرى</label>
+    <button class="btn" data-close>حسناً</button>
+  </div>`, true);
+  modalRoot.querySelector('#vhide').addEventListener('change', (ev) => { store.settings.hideVoiceHelp = ev.target.checked; save(); });
 }
 
 // ---------- النوافذ والاحتفالات ----------

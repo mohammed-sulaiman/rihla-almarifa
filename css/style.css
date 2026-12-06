@@ -271,6 +271,13 @@ input { font-family: inherit; }
 .seg { display: inline-flex; background: #f1f5f9; border-radius: 14px; padding: 4px; gap: 4px; flex-shrink: 0; }
 .seg button { padding: 6px 12px; border-radius: 10px; font-weight: 800; font-size: 17px; }
 .seg button.sel { background: var(--purple); color: #fff; }
+.vhelp h2 { font-size: 22px; margin: 4px 0; }
+.vhelp p { font-size: 15px; margin: 4px 0 6px; line-height: 1.5; }
+.vhelp .note { text-align: right; font-size: 13.5px; line-height: 1.6; margin-top: 4px; padding: 8px 12px; }
+.vhelp .hint-text { font-size: 13px; }
+.vhelp .dont-show { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 15px; font-weight: 700; margin: 6px 0 10px; cursor: pointer; }
+.vhelp .dont-show input { width: 20px; height: 20px; accent-color: var(--green, #22c55e); }
+.vhelp .btn { padding-block: 8px; }
 .note { background: #fef9c3; border-radius: 16px; padding: 10px 14px; font-size: 15px; margin-top: 10px; line-height: 1.5; }
 
 /* الألبوم */
