@@ -1,4 +1,5 @@
 import { AVATARS, AGES, PRAISE, TRY_AGAIN } from './data.js';
+import { PHRASE_V } from './ar-speech.js';
 import { WORLDS, STAGES_PER_WORLD, makeStage, shapeSVG, pick, rnd } from './questions.js';
 import { sfx, speak, stopSpeech, startMusic, stopMusic, unlockAudio, configureAudio, hasVoice } from './audio.js';
 
@@ -67,7 +68,7 @@ function startScreen() {
     </section>`);
   on('#go', () => {
     unlockAudio();
-    speak('أهلاً بك في رحلة المعرفة', 'ar');
+    speak(PHRASE_V['أهلاً بك في رحلة المعرفة'], 'ar');
     store.profiles.length ? profilesScreen() : profileEdit();
   });
   on('#install', async () => {
@@ -121,8 +122,8 @@ function profileEdit(existing = null) {
   on('.age-opt', (e, el) => { sel.age = +el.dataset.age; app.querySelectorAll('.age-opt').forEach(b => b.classList.toggle('sel', b === el)); });
   on('#save', () => {
     const name = $('#nm').value.trim();
-    if (!name) { $('#nm').focus(); $('#nm').style.borderColor = 'var(--red)'; speak('اكتب اسم البطل أولاً', 'ar'); return; }
-    if (sel.age === null) { speak('اختر العمر', 'ar'); $('.ages').animate([{ transform: 'translateX(-8px)' }, { transform: 'translateX(8px)' }, { transform: 'none' }], 300); return; }
+    if (!name) { $('#nm').focus(); $('#nm').style.borderColor = 'var(--red)'; speak(PHRASE_V['اكتب اسم البطل أولاً'], 'ar'); return; }
+    if (sel.age === null) { speak(PHRASE_V['اختر العمر'], 'ar'); $('.ages').animate([{ transform: 'translateX(-8px)' }, { transform: 'translateX(8px)' }, { transform: 'none' }], 300); return; }
     if (existing) Object.assign(existing, { name, avatar: sel.avatar, age: sel.age });
     else {
       const np = { id: 'p' + Date.now().toString(36), name, avatar: sel.avatar, age: sel.age, progress: { ar: [], en: [] }, stickers: { ar: [], en: [] } };
@@ -162,7 +163,7 @@ function homeScreen(greet = false) {
   on('#settings', settingsScreen);
   on('#album', albumScreen);
   on('.section-btn', (e, el) => { sfx.whoosh(); mapScreen(el.dataset.lang); });
-  if (greet) speak(`مرحباً يا ${p.name}! ماذا تريد أن تتعلم اليوم؟`, 'ar');
+  if (greet) speak(`مَرْحَبًا يَا ${p.name}! ${PHRASE_V['ماذا تريد أن تتعلم اليوم؟']}`, 'ar');
 }
 
 // ---------- الخارطة ----------
@@ -231,7 +232,7 @@ function mapScreen(lang, justUnlocked = -1) {
     inner.innerHTML = bandHtml + svg + html;
     on('.node', (e, el) => {
       const g = +el.dataset.g;
-      if (!isUnlocked(p, lang, g)) { sfx.locked(); speak(lang === 'ar' ? 'أكمل المرحلة السابقة أولاً' : 'Finish the previous level first', lang); el.animate([{ transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'none' }], 250); return; }
+      if (!isUnlocked(p, lang, g)) { sfx.locked(); speak(lang === 'ar' ? PHRASE_V['أكمل المرحلة السابقة أولاً'] : 'Finish the previous level first', lang); el.animate([{ transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'none' }], 250); return; }
       startStage(lang, g);
     }, inner);
     return pts;
@@ -378,7 +379,7 @@ async function answer(i, btn) {
     bubble.className = 'bubble good';
     bubble.innerHTML = `<span>${praise} ${q.answer ? '– ' + esc(q.answer) : ''}</span>`;
     const t0 = Date.now();
-    await speak(`${praise} ${q.answer || ''}`, lang);
+    await speak(`${lang === 'ar' ? PHRASE_V[praise] || praise : praise} ${q.answerSay || q.answer || ''}`, lang);
     const wait = Math.max(0, 1100 - (Date.now() - t0));
     setTimeout(() => {
       if (screen !== 'quiz') return;
@@ -399,7 +400,7 @@ async function answer(i, btn) {
     bubble.className = 'bubble bad';
     bubble.innerHTML = `<span>${msg}</span>${sayBtn()}`;
     $('#say').addEventListener('click', (e) => { e.stopPropagation(); speak(q.say || q.text, lang); });
-    speak(msg, lang).then(() => {
+    speak(lang === 'ar' ? PHRASE_V[msg] || msg : msg, lang).then(() => {
       if (screen !== 'quiz' || game.qs[game.i] !== q || game.busy) return;
       bubble.className = 'bubble';
       bubble.innerHTML = `<span>${esc(q.text)}</span>${sayBtn()}`;
@@ -444,8 +445,8 @@ function finishStage() {
     </div>`));
   const spans = modalRoot.querySelectorAll('#srow span');
   for (let i = 0; i < stars; i++) setTimeout(() => { spans[i].classList.add('on'); sfx.star(i); }, 600 + i * 450);
-  const praiseLine = lang === 'ar' ? msgs[stars][0] : msgs[stars][1];
-  setTimeout(() => speak(`${praiseLine} ${lang === 'ar' ? `حصلت على ${['', 'نجمة واحدة', 'نجمتين', 'ثلاث نجوم'][stars]}` : `You got ${stars} star${stars > 1 ? 's' : ''}`}`, lang), 900);
+  const praiseLine = lang === 'ar' ? PHRASE_V[msgs[stars][0]] : msgs[stars][1];
+  setTimeout(() => speak(`${praiseLine} ${lang === 'ar' ? PHRASE_V[`حصلت على ${['', 'نجمة واحدة', 'نجمتين', 'ثلاث نجوم'][stars]}`] : `You got ${stars} star${stars > 1 ? 's' : ''}`}`, lang), 900);
   const afterSticker = (fn) => () => {
     closeModal();
     if (newSticker) stickerModal(WORLDS[wi], lang, fn); else fn();
@@ -462,7 +463,7 @@ function stickerModal(w, lang, then) {
   modal(wrapLang(lang, `<span class="sticker-big">${w.sticker}</span><h2>${L('ملصق جديد!', 'New sticker!')}</h2>
     <p>${L(`أكملت «${w.ar}» وحصلت على ملصق لألبومك`, `You finished “${w.en}” and won a sticker for your album`)}</p>
     <div class="modal-actions"><button class="btn green big" id="ok">${L('رائع! 🎉', 'Yay! 🎉')}</button></div>`));
-  speak(lang === 'ar' ? 'رائع! حصلت على ملصق جديد' : 'Awesome! You got a new sticker!', lang);
+  speak(lang === 'ar' ? PHRASE_V['رائع! حصلت على ملصق جديد'] : 'Awesome! You got a new sticker!', lang);
   on('#ok', () => { closeModal(); then(); }, modalRoot);
 }
 
@@ -524,7 +525,7 @@ function settingsScreen() {
     const k = seg.dataset.seg; s[k] = k === 'rate' ? +b.dataset.v : b.dataset.v;
     seg.querySelectorAll('button').forEach(x => x.classList.toggle('sel', x === b)); save(); configureAudio(s);
   })));
-  on('#test', async () => { await speak('مرحباً، أنا بومي!', 'ar'); speak('Hello, I am Bumi!', 'en'); });
+  on('#test', async () => { await speak(PHRASE_V['مرحباً، أنا بومي!'], 'ar'); speak('Hello, I am Bumi!', 'en'); });
   on('#edit', () => profileEdit(p));
   on('#reset', () => confirmBox('إعادة التقدم؟', `سيتم مسح كل النجوم والملصقات الخاصة بـ ${esc(p.name)}`, () => { p.progress = { ar: [], en: [] }; p.stickers = { ar: [], en: [] }; save(); settingsScreen(); }));
   on('#del', () => confirmBox('حذف الملف؟', `سيتم حذف ${esc(p.name)} وكل تقدمه`, () => { store.profiles = store.profiles.filter(x => x !== p); store.current = null; save(); store.profiles.length ? profilesScreen() : startScreen(); }));

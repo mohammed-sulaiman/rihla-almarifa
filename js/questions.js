@@ -3,6 +3,7 @@ import {
   ITEMS, ITEM, COLORS, COLOR_LEVELS, COLOR_MIX, SHAPES, SHAPE_OBJECTS, FACTS, CAT_NAMES,
   AR_LETTERS, EN_LETTERS, AR_NUM_WORDS, EN_NUM_WORDS, COUNT_EMOJIS,
 } from './data.js';
+import { itemV, colorV, colorDefV, colorFemDefV, shapeV, shapeDefV, LETTER_V, NUM_V, FACT_V, PHRASE_V, withCase } from './ar-speech.js';
 
 // ---------- أدوات مساعدة ----------
 export const rnd = (n) => Math.floor(Math.random() * n);
@@ -89,8 +90,9 @@ const G = {
     return {
       key: it.id,
       text: T(ctx.lang, `أين ${def(it)}؟`, `Find the ${it.en}`),
+      sv: `أَيْنَ ${itemV(it.id).d}؟`,
       options: build(emojiOpt(it, ctx.lang, true), wrong.map(w => emojiOpt(w, ctx.lang, false))),
-      answer: nm(it, ctx.lang),
+      answer: nm(it, ctx.lang), av: itemV(it.id).v,
     };
   },
 
@@ -105,7 +107,7 @@ const G = {
       text: T(ctx.lang, 'ما اسم هذه الصورة؟', 'What is this?'),
       visual: { t: 'emoji', v: it.e },
       options: build(t(it, true), wrong.map(w => t(w, false))),
-      answer: nm(it, ctx.lang),
+      answer: nm(it, ctx.lang), av: itemV(it.id).v,
     };
   },
 
@@ -119,7 +121,7 @@ const G = {
       text: T(ctx.lang, 'اقرأ الكلمة ثم اختر صورتها', 'Read the word and pick its picture'),
       visual: { t: 'word', v: nm(it, ctx.lang) },
       options: build(emojiOpt(it, ctx.lang, true), wrong.map(w => emojiOpt(w, ctx.lang, false))),
-      answer: nm(it, ctx.lang),
+      answer: nm(it, ctx.lang), av: itemV(it.id).v,
     };
   },
 
@@ -132,8 +134,9 @@ const G = {
     return {
       key: it.id,
       text: T(ctx.lang, `من يقول: «${s}»؟`, `Who says “${s}”?`),
+      sv: `مَنْ يَقُولُ: ${s}؟`,
       options: build(emojiOpt(it, ctx.lang, true), wrong.map(w => emojiOpt(w, ctx.lang, false))),
-      answer: nm(it, ctx.lang),
+      answer: nm(it, ctx.lang), av: itemV(it.id).v,
     };
   },
 
@@ -149,7 +152,7 @@ const G = {
       key: 'f:' + f.en,
       text: T(ctx.lang, f.ar, f.en),
       options: build(emojiOpt(it, ctx.lang, true), wrong.map(w => emojiOpt(w, ctx.lang, false))),
-      answer: nm(it, ctx.lang),
+      answer: nm(it, ctx.lang), av: itemV(it.id).v,
     };
   },
 
@@ -168,7 +171,7 @@ const G = {
       key: odd.id,
       text: T(ctx.lang, 'أي واحد مختلف عن الباقي؟', 'Which one does not belong?'),
       options: build(emojiOpt(odd, ctx.lang, true), same.map(w => emojiOpt(w, ctx.lang, false))),
-      answer: nm(odd, ctx.lang),
+      answer: nm(odd, ctx.lang), av: itemV(odd.id).v,
     };
   },
 
@@ -182,7 +185,7 @@ const G = {
       text: T(ctx.lang, 'من يستخدم هذا الشيء في عمله؟', 'Who uses this at work?'),
       visual: { t: 'emoji', v: it.tool },
       options: build(emojiOpt(it, ctx.lang, true), wrong.map(w => emojiOpt(w, ctx.lang, false))),
-      answer: nm(it, ctx.lang),
+      answer: nm(it, ctx.lang), av: itemV(it.id).v,
     };
   },
 
@@ -193,7 +196,7 @@ const G = {
       const L = pick(pool);
       const wrong = sample(AR_LETTERS.filter(l => l[0] !== L[0]), ctx.n - 1);
       const o = (l, c) => ({ kind: 'letter', value: l[0], label: 'حرف ' + l[1], correct: c, key: l[0] });
-      return { key: 'L' + L[0], text: `أين حرف ${L[1]}؟`, options: build(o(L, true), wrong.map(w => o(w, false))), answer: 'حرف ' + L[1] };
+      return { key: 'L' + L[0], text: `أين حرف ${L[1]}؟`, sv: `أَيْنَ حَرْفُ ${LETTER_V[L[0]]}؟`, options: build(o(L, true), wrong.map(w => o(w, false))), answer: 'حرف ' + L[1], av: 'حَرْفُ ' + LETTER_V[L[0]] };
     }
     const L = pick(EN_LETTERS.filter(l => !ctx.used.has('L' + l)));
     if (ctx.age >= 2) {
@@ -217,7 +220,8 @@ const G = {
       const o = (ch, c2) => ({ kind: 'letter', value: ch, label: 'حرف ' + arLetterName(ch), correct: c2, key: ch });
       return {
         key: it.id, text: `بأي حرف تبدأ كلمة «${it.ar}»؟`, visual: { t: 'emoji', v: it.e },
-        options: build(o(c, true), wrong.map(w => o(w[0], false))), answer: 'حرف ' + arLetterName(c),
+        sv: `بِأَيِّ حَرْفٍ تَبْدَأُ كَلِمَةُ: ${itemV(it.id).v}؟`,
+        options: build(o(c, true), wrong.map(w => o(w[0], false))), answer: 'حرف ' + arLetterName(c), av: 'حَرْفُ ' + LETTER_V[c],
       };
     }
     const c = it.en[0].toUpperCase();
@@ -239,9 +243,10 @@ const G = {
     return {
       key: it.id,
       text: T(ctx.lang, `أي صورة تبدأ بحرف ${arLetterName(c)}؟`, `Which picture starts with the letter ${c}?`),
+      sv: ctx.lang === 'ar' ? `أَيُّ صُورَةٍ تَبْدَأُ بِحَرْفِ ${LETTER_V[c]}؟` : '',
       visual: { t: 'letter', v: c },
       options: build(emojiOpt(it, ctx.lang, true), wrong.map(w => emojiOpt(w, ctx.lang, false))),
-      answer: nm(it, ctx.lang),
+      answer: nm(it, ctx.lang), av: itemV(it.id).v,
     };
   },
 
@@ -254,7 +259,7 @@ const G = {
       const o = (ch, c2) => ({ kind: 'letter', value: ch, label: 'حرف ' + arLetterName(ch), correct: c2, key: ch });
       return {
         key: it.id, text: 'أكمل الكلمة بالحرف الناقص', visual: { t: 'emojiWord', e: it.e, w: '؟' + it.ar.slice(1) },
-        options: build(o(c, true), wrong.map(w => o(w[0], false))), answer: it.ar,
+        options: build(o(c, true), wrong.map(w => o(w[0], false))), answer: it.ar, av: itemV(it.id).v,
       };
     }
     const pool = ITEMS.filter(i => !ctx.used.has(i.id) && /^[a-z]{3,7}$/.test(i.en));
@@ -277,8 +282,8 @@ const G = {
     const wrong = sample(lvl.filter(x => x !== c.id), ctx.n - 1).map(x => COLOR[x]);
     const o = (cc, ok) => ({ kind: 'color', value: cc.hex, label: nm(cc, ctx.lang), correct: ok, key: cc.id });
     return {
-      key: 'c' + c.id, text: T(ctx.lang, `أين اللون ${c.arDef}؟`, `Find the color ${c.en}`),
-      options: build(o(c, true), wrong.map(w => o(w, false))), answer: nm(c, ctx.lang),
+      key: 'c' + c.id, text: T(ctx.lang, `أين اللون ${c.arDef}؟`, `Find the color ${c.en}`), sv: `أَيْنَ اللَّوْنُ ${colorDefV(c.id)}؟`,
+      options: build(o(c, true), wrong.map(w => o(w, false))), answer: nm(c, ctx.lang), av: colorV(c.id),
     };
   },
 
@@ -290,8 +295,8 @@ const G = {
     const wrong = sample(lvl.filter(x => x !== c.id), ctx.n - 1).map(x => COLOR[x]);
     const o = (cc, ok) => ({ kind: 'color', value: cc.hex, label: nm(cc, ctx.lang), correct: ok, key: cc.id });
     return {
-      key: it.id, text: T(ctx.lang, `ما لون ${def(it)}؟`, `What color is the ${it.en}?`), visual: { t: 'emoji', v: it.e },
-      options: build(o(c, true), wrong.map(w => o(w, false))), answer: nm(c, ctx.lang),
+      key: it.id, text: T(ctx.lang, `ما لون ${def(it)}؟`, `What color is the ${it.en}?`), visual: { t: 'emoji', v: it.e }, sv: `مَا لَوْنُ ${itemV(it.id).g}؟`,
+      options: build(o(c, true), wrong.map(w => o(w, false))), answer: nm(c, ctx.lang), av: colorV(c.id),
     };
   },
 
@@ -309,8 +314,8 @@ const G = {
       if (!usedColors.has(w.color)) { wrong.push(w); usedColors.add(w.color); }
     }
     return {
-      key: 'ci' + cid, text: T(ctx.lang, `أي شيء لونه ${c.ar}؟`, `Which one is ${c.en}?`),
-      options: build(emojiOpt(it, ctx.lang, true), wrong.map(w => emojiOpt(w, ctx.lang, false))), answer: nm(it, ctx.lang),
+      key: 'ci' + cid, text: T(ctx.lang, `أي شيء لونه ${c.ar}؟`, `Which one is ${c.en}?`), sv: `أَيُّ شَيْءٍ لَوْنُهُ ${colorV(cid)}؟`,
+      options: build(emojiOpt(it, ctx.lang, true), wrong.map(w => emojiOpt(w, ctx.lang, false))), answer: nm(it, ctx.lang), av: itemV(it.id).v,
     };
   },
 
@@ -324,7 +329,8 @@ const G = {
       key: 'm' + m.r,
       text: T(ctx.lang, `ماذا نحصل إذا خلطنا ${a.arDef} مع ${b.arDef}؟`, `What do we get if we mix ${a.en} and ${b.en}?`),
       visual: { t: 'mix', a: a.hex, b: b.hex },
-      options: build(o(r, true), wrong.map(w => o(w, false))), answer: nm(r, ctx.lang),
+      sv: `مَاذَا نَحْصُلُ عَلَيْهِ إِذَا خَلَطْنَا ${withCase(colorDefV(m.a), 'َ')} مَعَ ${colorDefV(m.b)}؟`,
+      options: build(o(r, true), wrong.map(w => o(w, false))), answer: nm(r, ctx.lang), av: colorV(m.r),
     };
   },
 
@@ -336,7 +342,7 @@ const G = {
     return {
       key: 'c' + c.id, text: T(ctx.lang, 'اقرأ اسم اللون ثم اختره', 'Read the color word and pick it'),
       visual: { t: 'word', v: nm(c, ctx.lang) },
-      options: build(o(c, true), wrong.map(w => o(w, false))), answer: nm(c, ctx.lang),
+      options: build(o(c, true), wrong.map(w => o(w, false))), answer: nm(c, ctx.lang), av: colorV(c.id),
     };
   },
 
@@ -348,8 +354,8 @@ const G = {
     const cols = shuffle(SHAPE_COLORS);
     const o = (sh, ok, i) => ({ kind: 'shape', value: sh.id, color: cols[i % cols.length], label: nm(sh, ctx.lang), correct: ok, key: sh.id });
     return {
-      key: 's' + s.id, text: T(ctx.lang, `أين ${s.arDef}؟`, `Find the ${s.en}`),
-      options: build(o(s, true, 0), wrong.map((w, i) => o(w, false, i + 1))), answer: nm(s, ctx.lang),
+      key: 's' + s.id, text: T(ctx.lang, `أين ${s.arDef}؟`, `Find the ${s.en}`), sv: `أَيْنَ ${shapeDefV(s.id)}؟`,
+      options: build(o(s, true, 0), wrong.map((w, i) => o(w, false, i + 1))), answer: nm(s, ctx.lang), av: shapeV(s.id),
     };
   },
 
@@ -367,9 +373,11 @@ const G = {
       ...shapesOther.map(x => ({ kind: 'shape', value: x.id, color: c.hex, label: '', correct: false, key: x.id + c.id })),
     ]).slice(0, ctx.n - 1);
     const sName = ctx.lang === 'ar' ? s.arDef + ' ' + (s.id === 'circle' || s.id === 'star' ? femColor(c.id) : c.arDef) : `the ${c.en} ${s.en}`;
+    const scV = `${withCase(shapeDefV(s.id), 'ُ')} ${s.id === 'circle' || s.id === 'star' ? colorFemDefV(c.id) : colorDefV(c.id)}`;
     return {
       key: 'sc' + s.id + c.id, text: T(ctx.lang, `أين ${sName}؟`, `Find ${sName}`),
-      options: shuffle([...opts, ...cand]), answer: T(ctx.lang, sName, sName),
+      sv: `أَيْنَ ${scV}؟`,
+      options: shuffle([...opts, ...cand]), answer: T(ctx.lang, sName, sName), av: scV,
     };
   },
 
@@ -381,7 +389,7 @@ const G = {
     return {
       key: 's' + s.id, text: T(ctx.lang, 'ما اسم هذا الشكل؟', 'What is this shape called?'),
       visual: { t: 'shape', id: s.id, color: pick(SHAPE_COLORS) },
-      options: build(o(s, true), wrong.map(w => o(w, false))), answer: nm(s, ctx.lang),
+      options: build(o(s, true), wrong.map(w => o(w, false))), answer: nm(s, ctx.lang), av: shapeV(s.id),
     };
   },
 
@@ -392,7 +400,7 @@ const G = {
     return {
       key: 'sd' + s.id, text: T(ctx.lang, 'كم ضلعاً لهذا الشكل؟', 'How many sides does this shape have?'),
       visual: { t: 'shape', id: s.id, color: pick(SHAPE_COLORS) },
-      options: build(numOpt(s.sides, ctx.lang, true), wrong.map(w => numOpt(w, ctx.lang, false))), answer: String(s.sides),
+      options: build(numOpt(s.sides, ctx.lang, true), wrong.map(w => numOpt(w, ctx.lang, false))), answer: String(s.sides), av: NUM_V[s.sides],
     };
   },
 
@@ -406,7 +414,7 @@ const G = {
     const o = (sh, ok, i) => ({ kind: 'shape', value: sh.id, color: cols[i], label: nm(sh, ctx.lang), correct: ok, key: sh.id });
     return {
       key: 'so' + ob.e, text: T(ctx.lang, 'ما شكل هذا الشيء؟', 'What shape is this?'), visual: { t: 'emoji', v: ob.e },
-      options: build(o(s, true, 0), wrong.map((w, i) => o(w, false, i + 1))), answer: nm(s, ctx.lang),
+      options: build(o(s, true, 0), wrong.map((w, i) => o(w, false, i + 1))), answer: nm(s, ctx.lang), av: shapeV(s.id),
     };
   },
 
@@ -420,7 +428,7 @@ const G = {
     return {
       key: 'cnt' + n, text: T(ctx.lang, 'عُدّ معي! كم عددها؟', 'Let\'s count! How many?'),
       visual: { t: 'emojis', v: Array(n).fill(e) },
-      options: build(numOpt(n, ctx.lang, true), wrong.map(w => numOpt(w, ctx.lang, false))), answer: numWord(n, ctx.lang),
+      options: build(numOpt(n, ctx.lang, true), wrong.map(w => numOpt(w, ctx.lang, false))), answer: numWord(n, ctx.lang), av: NUM_V[n],
     };
   },
 
@@ -430,8 +438,8 @@ const G = {
     if (ctx.used.has('fn' + n)) return null;
     const wrong = sample(Array.from({ length: max + 1 }, (_, i) => i).filter(x => x !== n && x > 0), ctx.n - 1);
     return {
-      key: 'fn' + n, text: T(ctx.lang, `أين الرقم ${numWord(n, 'ar')}؟`, `Find the number ${numWord(n, 'en')}`),
-      options: build(numOpt(n, ctx.lang, true), wrong.map(w => numOpt(w, ctx.lang, false))), answer: numWord(n, ctx.lang),
+      key: 'fn' + n, text: T(ctx.lang, `أين الرقم ${numWord(n, 'ar')}؟`, `Find the number ${numWord(n, 'en')}`), sv: `أَيْنَ الرَّقْمُ ${NUM_V[n]}؟`,
+      options: build(numOpt(n, ctx.lang, true), wrong.map(w => numOpt(w, ctx.lang, false))), answer: numWord(n, ctx.lang), av: NUM_V[n],
     };
   },
 
@@ -443,7 +451,7 @@ const G = {
     return {
       key: 'more' + nums.join(), text: T(ctx.lang, 'أين المجموعة الأكثر؟', 'Which group has more?'),
       options: shuffle(nums.map(k => ({ kind: 'group', value: e, count: k, label: numWord(k, ctx.lang), correct: k === top, key: 'g' + k }))),
-      answer: numWord(top, ctx.lang),
+      answer: numWord(top, ctx.lang), av: NUM_V[top],
     };
   },
 
@@ -455,7 +463,7 @@ const G = {
     return {
       key: 'big' + nums.join(),
       text: small ? T(ctx.lang, 'أي رقم هو الأصغر؟', 'Which number is the smallest?') : T(ctx.lang, 'أي رقم هو الأكبر؟', 'Which number is the biggest?'),
-      options: shuffle(nums.map(k => numOpt(k, ctx.lang, k === target))), answer: numWord(target, ctx.lang),
+      options: shuffle(nums.map(k => numOpt(k, ctx.lang, k === target))), answer: numWord(target, ctx.lang), av: NUM_V[target],
     };
   },
 
@@ -468,7 +476,7 @@ const G = {
       key: 'mg' + n, text: T(ctx.lang, 'أي مجموعة عددها مثل هذا الرقم؟', 'Which group matches this number?'),
       visual: { t: 'number', v: n },
       options: shuffle([n, ...wrong].map(k => ({ kind: 'group', value: e, count: k, label: numWord(k, ctx.lang), correct: k === n, key: 'g' + k }))),
-      answer: numWord(n, ctx.lang),
+      answer: numWord(n, ctx.lang), av: NUM_V[n],
     };
   },
 
@@ -486,6 +494,7 @@ const G = {
       say: T(ctx.lang, `${a} زائد ${b} يساوي كم؟`, `What is ${a} plus ${b}?`),
       visual, options: build(numOpt(s, ctx.lang, true), wrong.map(w => numOpt(w, ctx.lang, false))),
       answer: T(ctx.lang, `${a} زائد ${b} يساوي ${s}`, `${a} plus ${b} equals ${s}`),
+      sv: `${NUM_V[a]} زَائِدْ ${NUM_V[b]}، يُسَاوِي كَمْ؟`, av: `${NUM_V[a]} زَائِدْ ${NUM_V[b]}، يُسَاوِي ${NUM_V[s]}`,
     };
   },
 
@@ -499,6 +508,7 @@ const G = {
       say: T(ctx.lang, `${a} ناقص ${b} يساوي كم؟`, `What is ${a} minus ${b}?`),
       visual: { t: 'eq', a, b, op: '−' }, options: build(numOpt(r, ctx.lang, true), wrong.map(w => numOpt(w, ctx.lang, false))),
       answer: T(ctx.lang, `${a} ناقص ${b} يساوي ${r}`, `${a} minus ${b} equals ${r}`),
+      sv: `${NUM_V[a]} نَاقِصْ ${NUM_V[b]}، يُسَاوِي كَمْ؟`, av: `${NUM_V[a]} نَاقِصْ ${NUM_V[b]}، يُسَاوِي ${NUM_V[r]}`,
     };
   },
 
@@ -514,7 +524,8 @@ const G = {
       text: before ? T(ctx.lang, 'ما الرقم الذي يأتي قبل هذا الرقم؟', 'Which number comes before this one?') : T(ctx.lang, 'ما الرقم الذي يأتي بعد هذا الرقم؟', 'Which number comes after this one?'),
       say: before ? T(ctx.lang, `ما الرقم الذي يأتي قبل ${n}؟`, `Which number comes before ${n}?`) : T(ctx.lang, `ما الرقم الذي يأتي بعد ${n}؟`, `Which number comes after ${n}?`),
       visual: { t: 'number', v: n },
-      options: build(numOpt(r, ctx.lang, true), wrong.map(w => numOpt(w, ctx.lang, false))), answer: numWord(r, ctx.lang),
+      sv: `مَا الرَّقْمُ الَّذِي يَأْتِي ${before ? 'قَبْلَ' : 'بَعْدَ'} ${NUM_V[n]}؟`,
+      options: build(numOpt(r, ctx.lang, true), wrong.map(w => numOpt(w, ctx.lang, false))), answer: numWord(r, ctx.lang), av: NUM_V[r],
     };
   },
 };
@@ -658,6 +669,15 @@ export function makeStage(lang, age, worldIdx, stage) {
     }
     ctx.used.add(q.key);
     q.lang = lang;
+    if (lang === 'ar') {
+      // النطق المشكول: نص خاص بالسؤال، أو سؤال معلومات، أو عبارة ثابتة
+      const sv = q.sv || (q.key.startsWith('f:') && FACT_V[q.key.slice(2)]) || PHRASE_V[q.text];
+      if (!sv) console.warn('no vocalized speech for', q.text);
+      q.say = sv || q.text;
+      q.answerSay = q.av || q.answer;
+    } else {
+      q.answerSay = q.answer;
+    }
     qs.push(q);
   }
   return qs;
