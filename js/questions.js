@@ -67,10 +67,10 @@ const lcountT = (n) => (n === 1 ? 'حرف واحد' : n === 2 ? 'حرفان' : n
 const arLetterV = (c) => (c === 'ة' ? 'التَّاءُ المَرْبُوطَةْ' : 'اأإآ'.includes(c) ? 'الأَلِفْ' : c === 'ى' ? 'الأَلِفُ المَقْصُورَةْ' : 'ءؤئ'.includes(c) ? 'الهَمْزَةْ' : LETTER_V[c] || c);
 
 // أخطاء إملائية قريبة من الكلمة الصحيحة
-const AR_SIM = { 'ب': 'تث', 'ت': 'ثطب', 'ث': 'تس', 'ج': 'حخ', 'ح': 'جخه', 'خ': 'حج', 'د': 'ذض', 'ذ': 'دزظ', 'ر': 'ز', 'ز': 'رذ', 'س': 'شصث', 'ش': 'س', 'ص': 'ضس', 'ض': 'صد', 'ط': 'ظت', 'ظ': 'طذ', 'ع': 'غأ', 'غ': 'ع', 'ف': 'ق', 'ق': 'فك', 'ك': 'ق', 'ة': 'ته', 'ه': 'ةح', 'أ': 'اع', 'إ': 'ا', 'ي': 'ى', 'ى': 'ا' };
+const AR_SIM = { 'ب': 'تث', 'ت': 'ثطب', 'ث': 'تس', 'ج': 'حخ', 'ح': 'جخه', 'خ': 'حج', 'د': 'ذض', 'ذ': 'دزظ', 'ر': 'ز', 'ز': 'رذ', 'س': 'شصث', 'ش': 'س', 'ص': 'ضس', 'ض': 'صد', 'ط': 'ظت', 'ظ': 'طذ', 'ع': 'غأ', 'غ': 'ع', 'ف': 'ق', 'ق': 'فك', 'ك': 'ق', 'ة': 'ته', 'ه': 'ةح', 'أ': 'اع', 'إ': 'ا', };
 const REAL_WORDS = new Set([...ITEMS.flatMap(i => [i.ar, i.en]), ...COLORS.flatMap(c => [c.ar, c.en]),
   'فلافل', 'ورد', 'وريد', 'بين', 'بن', 'بنى', 'ثني', 'تين', 'حمر', 'أحمد', 'أخضر', 'زرق', 'صفر', 'سود', 'بيض', 'رماد', 'خضر', 'قلم', 'علم', 'حلم', 'سمك', 'ملك', 'بحر', 'نهر', 'قمر', 'نمر', 'باب', 'ناب', 'شمس', 'رمل', 'جمل', 'حمل', 'بيت', 'زيت', 'توت', 'حوت',
-  'bear', 'bare', 'pear', 'peer', 'cat', 'cut', 'cot', 'bat', 'hat', 'dog', 'dig', 'bus', 'bud', 'sun', 'son']);
+  'gray', 'grey', 'colour', 'donut', 'bear', 'bare', 'pear', 'peer', 'cat', 'cut', 'cot', 'bat', 'hat', 'dog', 'dig', 'bus', 'bud', 'sun', 'son']);
 const colOpt = (cc, lang, ok) => ({ kind: 'color', value: cc.hex, label: nm(cc, lang), correct: ok, key: cc.id });
 const RECALL = ['banana', 'orange', 'strawberry', 'cherry', 'carrot', 'cucumber', 'eggplant', 'broccoli', 'lettuce', 'corn',
   'garlic', 'elephant', 'frog', 'flamingo', 'firetruck', 'sun', 'cactus', 'coconut', 'tree', 'sea', 'cloud', 'lightning'];
@@ -92,6 +92,29 @@ const COLOR_FACTS = [
   { id: 'blood', c: 'red', ar: 'ما لون الدم؟', en: 'What color is blood?', sv: 'مَا لَوْنُ الدَّمْ؟', not: ['pink', 'orange', 'brown'] },
   { id: 'chick', c: 'yellow', e: '🐣', ar: 'ما لون الكتكوت الصغير غالباً؟', en: 'What color is a baby chick usually?', sv: 'مَا لَوْنُ الكَتْكُوتِ الصَّغِيرِ غَالِبًا؟', not: ['orange', 'white'] },
 ];
+
+// أشياء تتشابه صورها أو أسماؤها: لا تُعرض معاً في أسئلة الاسم والصورة (لئلا تكون للسؤال إجابتان)
+const CONFUSE = [
+  ['car', 'taxi', 'police_car', 'ambulance', 'firetruck'], ['ship', 'boat'], ['airplane', 'helicopter'], ['bicycle', 'motorcycle'],
+  ['truck', 'firetruck'], ['chicken', 'rooster'], ['bear', 'teddy'], ['mountain', 'volcano'], ['cloud', 'rain'], ['cloud', 'snow'],
+  ['hand', 'arm'], ['hand', 'finger'], ['leg', 'foot'], ['mouth', 'tongue'], ['mouth', 'tooth'], ['sofa', 'chair'], ['sofa', 'bed'],
+  ['lamp', 'sun'], ['starn', 'sun'], ['sea', 'whale'], ['sea', 'dolphin'], ['earth', 'sea'], ['fire', 'volcano'], ['lightning', 'rain'],
+  ['flower', 'tree'], ['cactus', 'tree'], ['scarf', 'gloves'], ['coat', 'shirt'], ['dress', 'shirt'], ['cup', 'spoon'],
+];
+const clash = (a, b) => a.id === b.id || CONFUSE.some(g => g.includes(a.id) && g.includes(b.id));
+// أسماء أخرى شائعة (تختلف بين البلدان): لا نضع الشيء خياراً خاطئاً في «تبدأ بحرف…» إذا بدأ أحد أسمائه بالحرف المطلوب
+const ALT_AR = {
+  taxi: ['تاكسي'], zebra: ['زيبرا'], tomato: ['بندورة'], strawberry: ['فريز'], pear: ['إجاص'], peach: ['دراق'], cat: ['هرة', 'بسة'],
+  potato: ['بطاطا'], pants: ['سروال', 'بنطلون'], teddy: ['دب'], shoe: ['جزمة', 'كندرة'], cap: ['طاقية'], sofa: ['كنبة'], tv: ['تلفزيون'],
+  lamp: ['لمبة', 'ضوء'], cup: ['كوب'], coat: ['جاكيت'], bicycle: ['بسكليت', 'عجلة'], helicopter: ['هليكوبتر'], motorcycle: ['موتور'],
+  bus: ['باص'], airplane: ['طيارة'], snake: ['ثعبان', 'حية'], firetruck: ['إطفائية'], ambulance: ['إسعاف'], truck: ['لوري'],
+  boat: ['مركب', 'سفينة'], ship: ['باخرة', 'مركب'], scarf: ['شال'], glasses: ['نظارات'], gloves: ['كفوف'], tooth: ['ضرس'],
+  foot: ['رجل'], leg: ['رجل'], hand: ['كف'], arm: ['يد'], finger: ['أصبع'], mouth: ['شفاه'], rain: ['غيمة'], flower: ['وردة'],
+  cloud: ['سحابة'], moon: ['هلال'], sea: ['موج'], earth: ['أرض'], sun: ['شمس'], chicken: ['فرخة'], rooster: ['ديك'], rabbit: ['أرنب'],
+  car: ['عربية'], gift: ['علبة'], balloon: ['بالونة'], pencil: ['رصاص'], bathtub: ['بانيو'], window: ['شباك'], clock: ['منبه'],
+};
+const BOTH = ['cucumber', 'pepper', 'eggplant', 'teddy'];
+const noClash = (list, it) => list.filter(w => !clash(w, it));
 
 const NEAR = { blue: ['purple', 'grey'], purple: ['blue', 'pink'], pink: ['red', 'purple'], red: ['pink', 'orange'],
   orange: ['red', 'yellow', 'brown'], yellow: ['orange'], brown: ['orange'], grey: ['white', 'blue'], white: ['grey'] };
@@ -125,7 +148,7 @@ function misspell(w, lang, k) {
 function similarItems(it, lang, k) {
   const w = nm(it, lang);
   const f = (x) => (lang === 'ar' ? x.replace(/^ال/, '')[0] : x[0].toLowerCase());
-  const others = ITEMS.filter(i => i.id !== it.id && nm(i, lang) !== w);
+  const others = ITEMS.filter(i => !clash(i, it) && nm(i, lang) !== w);
   const same = shuffle(others.filter(i => f(nm(i, lang)) === f(w)));
   const close = shuffle(others.filter(i => Math.abs(nm(i, lang).length - w.length) <= 1 && i.cat === it.cat));
   const rest = shuffle(others.filter(i => i.cat === it.cat));
@@ -169,7 +192,7 @@ const G = {
     const pool = itemsIn(cats).filter(i => !ctx.used.has(i.id));
     if (!pool.length) return null;
     const it = pick(pool);
-    const wrong = sample(itemsIn(cats).filter(i => i.id !== it.id), ctx.n - 1);
+    const wrong = sample(noClash(itemsIn(cats), it), ctx.n - 1);
     return {
       key: it.id,
       text: T(ctx.lang, `أين ${def(it)}؟`, `Find the ${it.en}`),
@@ -183,7 +206,7 @@ const G = {
     const pool = itemsIn(cats).filter(i => !ctx.used.has(i.id));
     if (!pool.length) return null;
     const it = pick(pool);
-    const wrong = sample(itemsIn(cats).filter(i => i.id !== it.id), ctx.n - 1);
+    const wrong = sample(noClash(itemsIn(cats), it), ctx.n - 1);
     const t = (x, c) => ({ kind: 'text', value: nm(x, ctx.lang), label: nm(x, ctx.lang), correct: c, key: x.id });
     return {
       key: it.id,
@@ -198,7 +221,7 @@ const G = {
     const pool = itemsIn(cats).filter(i => !ctx.used.has(i.id));
     if (!pool.length) return null;
     const it = pick(pool);
-    const wrong = sample(itemsIn(cats).filter(i => i.id !== it.id), ctx.n - 1);
+    const wrong = sample(noClash(itemsIn(cats), it), ctx.n - 1);
     return {
       key: it.id,
       text: T(ctx.lang, 'اقرأ الكلمة ثم اختر صورتها', 'Read the word and pick its picture'),
@@ -236,9 +259,11 @@ const G = {
       const others = Object.keys(CAT_NAMES).filter(c => !A.includes(c) && !(A.includes('fruit') && c === 'veg') && !(A.includes('veg') && c === 'fruit'));
       B = [pick(others)];
     }
-    const odd = pick(itemsIn(B).filter(i => !i.amb && !ctx.used.has(i.id)));
+    // نستبعد ما قد يُحسب من المجموعتين: الدبدوب بين الحيوانات، والخيار والفلفل والباذنجان (ثمار في علم النبات)
+    const okIt = (i) => !i.amb && !BOTH.includes(i.id);
+    const odd = pick(itemsIn(B).filter(i => okIt(i) && !ctx.used.has(i.id) && !itemsIn(A).some(a => clash(a, i))));
     if (!odd) return null;
-    const same = sample(itemsIn(A).filter(i => !i.amb), Math.max(2, ctx.n - 1));
+    const same = sample(itemsIn(A).filter(okIt), Math.max(2, ctx.n - 1));
     const ca = CAT_EX[odd.cat], cb = CAT_EX[same[0].cat];
     return {
       key: odd.id,
@@ -254,7 +279,10 @@ const G = {
     const pool = itemsIn(['job']).filter(i => !ctx.used.has('t:' + i.id));
     if (!pool.length) return null;
     const it = pick(pool);
-    const wrong = sample(itemsIn(['job']).filter(i => i.id !== it.id), ctx.n - 1);
+    // مهن قد تستخدم الأداة نفسها أيضاً (المجهر للطبيب، الحاسوب للعالِم والمعلم...)
+    const share = { scientist: ['doctor'], mechanic: ['builder'], programmer: ['scientist', 'teacher', 'pilot', 'astronaut'], teacher: ['scientist', 'programmer'],
+      builder: ['mechanic'], doctor: ['scientist'], astronaut: ['scientist'], pilot: ['astronaut'] }[it.id] || [];
+    const wrong = sample(itemsIn(['job']).filter(i => i.id !== it.id && !share.includes(i.id)), ctx.n - 1);
     return {
       key: 't:' + it.id,
       text: T(ctx.lang, 'من يستخدم هذا الشيء في عمله؟', 'Who uses this at work?'),
@@ -314,7 +342,8 @@ const G = {
     const pool = ITEMS.filter(i => ok(i) && !ctx.used.has(i.id));
     const it = pick(pool);
     const c = first(it);
-    const wrong = sample(ITEMS.filter(i => ok(i) && first(i) !== c), ctx.n - 1);
+    const altHit = (i) => ctx.lang === 'ar' && (ALT_AR[i.id] || []).some(a => arFirstLetter(a) === c);
+    const wrong = sample(ITEMS.filter(i => ok(i) && first(i) !== c && !altHit(i) && !clash(i, it)), ctx.n - 1);
     return {
       key: it.id,
       text: T(ctx.lang, `أي صورة تبدأ بحرف ${arLetterName(c)}؟`, `Which picture starts with the letter ${c}?`),
@@ -367,7 +396,8 @@ const G = {
     const pool = ITEMS.filter(i => i.color && lvl.includes(i.color) && !ctx.used.has(i.id) && ['fruit', 'veg', 'animal', 'nature', 'transport'].includes(i.cat));
     const it = pick(pool);
     const c = COLOR[it.color];
-    const wrong = sample(lvl.filter(x => x !== c.id), ctx.n - 1).map(x => COLOR[x]);
+    const far = lvl.filter(x => x !== c.id && !nearColor(x, c.id));
+    const wrong = [...sample(far, ctx.n - 1), ...sample(lvl.filter(x => x !== c.id && nearColor(x, c.id)), Math.max(0, ctx.n - 1 - far.length))].map(x => COLOR[x]);
     const o = (cc, ok) => ({ kind: 'color', value: cc.hex, label: nm(cc, ctx.lang), correct: ok, key: cc.id });
     return {
       key: it.id, text: T(ctx.lang, `ما لون ${def(it)}؟`, `What color is the ${it.en}?`), visual: { t: 'emoji', v: it.e }, sv: `مَا لَوْنُ ${itemV(it.id).g}؟`,
@@ -489,7 +519,7 @@ const G = {
     const ob = pick(pool);
     if (!ob) return null;
     const s = SHAPE[ob.shape];
-    const wrong = sample(SHAPES.filter(x => x.lvl <= ctx.age && x.id !== s.id && !(s.id === 'rectangle' && x.id === 'square') && !(s.id === 'square' && x.id === 'rectangle')), ctx.n - 1);
+    const wrong = sample(SHAPES.filter(x => x.lvl <= ctx.age && x.id !== s.id && !(s.id === 'rectangle' && x.id === 'square') && !(s.id === 'square' && x.id === 'rectangle') && !(s.id === 'circle' && x.id === 'oval') && !(s.id === 'oval' && x.id === 'circle')), ctx.n - 1);
     const cols = shuffle(SHAPE_COLORS);
     const o = (sh, ok, i) => ({ kind: 'shape', value: sh.id, color: cols[i], label: nm(sh, ctx.lang), correct: ok, key: sh.id });
     return {
@@ -630,7 +660,7 @@ const G = {
     };
   },
 
-  // ألوان متقاربة لا تُوضع معاً حتى لا يلتبس الأمر على الطفل
+// ألوان متقاربة لا تُوضع معاً حتى لا يلتبس الأمر على الطفل
   // أي واحد لونه مختلف؟
   oddColor(ctx, { fixed } = {}) {
     // fixed: أسماء مكتوبة بلا صور — نكتفي بأشياء لونها ثابت (القميص والقبعة قد تكون بأي لون)
@@ -815,7 +845,7 @@ const G = {
     const pool = itemsIn(cats).filter(i => ok(i) && !ctx.used.has('lc' + i.id));
     if (!pool.length) return null;
     const it = pick(pool);
-    const w = nm(it, ctx.lang);
+    const w = nm(it, ctx.lang).replace(/[\u064B-\u0652]/g, '');
     const n = [...w].length;
     const wrong = nearNumbers(n, ctx.n - 1, 1, 12);
     return {
@@ -1133,6 +1163,7 @@ function buildQuestions(lang, pool, count, ctx) {
     ctx.used.add(q.key);
     ctx.used.add(itemKey(q.key));
     q.lang = lang;
+    q.gen = g;
     if (lang === 'ar') {
       // النطق المشكول: نص خاص بالسؤال، أو سؤال معلومات، أو عبارة ثابتة
       const sv = q.sv || (q.key.startsWith('f:') && FACT_V[q.key.slice(2)]) || PHRASE_V[q.text];

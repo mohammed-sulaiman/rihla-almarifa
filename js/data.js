@@ -257,7 +257,7 @@ export const FACTS = {
     F('أي حيوان يحب أكل الموز؟', 'Which animal loves bananas?', ['monkey'], ['animal'], 0, ['parrot', 'elephant']),
     F('أي حيوان مخطط بالأبيض والأسود؟', 'Which animal has black and white stripes?', ['zebra'], ['animal'], 1, ['penguin', 'tiger', 'bee', 'cow']),
     F('أي طائر لا يطير ويعيش في الجليد؟', 'Which bird cannot fly and lives on the ice?', ['penguin'], ['animal'], 2),
-    F('أي حيوان يستيقظ في الليل ويرى في الظلام؟', 'Which bird is awake at night?', ['owl'], ['animal'], 2, ['mouse', 'cat', 'lion', 'tiger', 'bear', 'snake', 'crocodile', 'frog']),
+    F('أي حيوان يستيقظ في الليل ويرى في الظلام؟', 'Which bird is awake at night?', ['owl'], ['animal'], 2, ['snail', 'frog', 'mouse', 'cat', 'lion', 'tiger', 'bear', 'snake', 'crocodile', 'frog']),
   ],
   food: [
     // مستوى متقدم (age 3): للمتوسط والصعب، مع جملة توضيح
@@ -283,12 +283,12 @@ export const FACTS = {
     F("بأي عضو نفكّر ونتعلّم؟", "Which organ do we think and learn with?", ["brain"], ["eye", "ear", "hand", "foot", "tongue", "nose", "arm"], 3, [], ["الدماغ يتحكم في الجسم كله، ويرسل الأوامر عبر الأعصاب", "The brain controls the whole body and sends messages through the nerves."]),
     F("في أي جزء من الجسم توجد أصغر عظمة؟", "Where is the smallest bone in the body?", ["ear"], ["finger", "foot", "hand", "nose", "leg", "arm"], 3, [], ["أصغر عظمة في الجسم داخل الأذن، واسمها الرِّكاب، وتساعدنا على السمع", "The smallest bone is inside the ear. It is called the stirrup and helps us hear."]),
     F("في أي جزء من الجسم توجد أطول عظمة؟", "Where is the longest bone in the body?", ["leg"], ["arm", "finger", "hand", "nose", "ear", "foot"], 3, [], ["أطول عظمة هي عظمة الفخذ في الساق، وهي أيضاً من أقوى العظام", "The longest bone is the thigh bone in the leg. It is one of the strongest bones too."]),
-    F("بأي عضو نميّز الحلو والمالح والحامض؟", "Which part tells sweet, salty and sour apart?", ["tongue"], ["nose", "ear", "tooth", "eye", "hand", "finger"], 3, [], ["على اللسان آلاف البراعم الصغيرة التي تتذوق الطعام", "The tongue has thousands of tiny taste buds."]),
+    F("بأي عضو نميّز الحلو والمالح والحامض؟", "Which part tells sweet, salty and sour apart?", ["tongue"], ["foot", "ear", "leg", "eye", "hand", "finger"], 3, [], ["على اللسان آلاف البراعم الصغيرة التي تتذوق الطعام", "The tongue has thousands of tiny taste buds."]),
     F("أي عضو فيه بؤبؤ يضيق في الضوء القوي؟", "Which part has a pupil that gets smaller in bright light?", ["eye"], ["ear", "nose", "mouth", "hand", "tongue", "finger"], 3, [], ["البؤبؤ فتحة في العين يدخل منها الضوء، فيضيق في الضوء ويتسع في الظلام", "The pupil is the hole that lets light into the eye. It gets smaller in light and bigger in the dark."]),
     F('بماذا نرى؟', 'What do we see with?', ['eye'], ['body']),
     F('بماذا نسمع؟', 'What do we hear with?', ['ear'], ['body']),
     F('بماذا نشمّ الزهور؟', 'What do we smell flowers with?', ['nose'], ['body']),
-    F('بماذا نتذوق الطعام؟', 'What do we taste food with?', ['tongue'], ['body'], 0, ['mouth', 'tooth']),
+    F('بماذا نتذوق الطعام؟', 'What do we taste food with?', ['tongue'], ['body'], 0, ['mouth', 'tooth', 'nose']),
     F('بماذا نمشي؟', 'What do we walk with?', ['foot'], ['body'], 0, ['leg']),
     F('بماذا نمسك الأشياء؟', 'What do we hold things with?', ['hand'], ['body'], 0, ['finger', 'arm']),
     F('بماذا نمضغ الطعام؟', 'What do we chew food with?', ['tooth'], ['body'], 0, ['mouth', 'tongue']),
@@ -325,7 +325,7 @@ export const FACTS = {
     F('ماذا نلبس على رؤوسنا؟', 'What do we wear on our head?', ['cap'], ['clothes'], 0, ['glasses', 'scarf']),
     F('ماذا نستخدم لنفتح الباب؟', 'What do we use to open a locked door?', ['key'], ['object']),
     F('بماذا نأكل الحساء؟', 'What do we eat soup with?', ['spoon'], ['object'], 0, ['cup']),
-    F('ماذا نلبس عندما يكون الجو بارداً؟', 'What do we wear when it is cold?', ['coat'], ['clothes'], 1, ['scarf', 'gloves', 'socks', 'pants']),
+    F('ماذا نلبس عندما يكون الجو بارداً؟', 'What do we wear when it is cold?', ['coat'], ['clothes'], 1, ['scarf', 'gloves', 'socks', 'pants', 'cap', 'shoe']),
     F('بماذا نقص الورق؟', 'What do we cut paper with?', ['scissors'], ['object']),
     F('بماذا نكتب؟', 'What do we write with?', ['pencil'], ['object']),
     F('ماذا نلبس في أيدينا في الشتاء؟', 'What do we wear on our hands in winter?', ['gloves'], ['clothes'], 1),
@@ -334,7 +334,7 @@ export const FACTS = {
     F('ماذا يضيء الغرفة في الليل؟', 'What lights up the room at night?', ['lamp'], ['furniture'], 0, ['tv', 'window']),
     F('ماذا نقرأ؟', 'What do we read?', ['book'], ['object']),
     F('ماذا نستخدم عندما تمطر؟', 'What do we use when it rains?', ['umbrella'], ['object']),
-    F('ماذا يخبرنا بالوقت؟', 'What tells us the time?', ['clock'], ['furniture'], 1),
+    F('ماذا يخبرنا بالوقت؟', 'What tells us the time?', ['clock'], ['furniture'], 1, ['tv']),
   ],
   job: [
     // مستوى متقدم (age 3): للمتوسط والصعب، مع جملة توضيح
