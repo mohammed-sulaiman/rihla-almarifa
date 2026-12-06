@@ -331,3 +331,5 @@ input { font-family: inherit; }
 .v-eq .qm { color: var(--red); }
 .v-seq { flex-wrap: nowrap; justify-content: center; gap: 6px; font-size: clamp(28px, 7.5vw, 56px); padding: 14px 16px; }
 .v-seq[dir=rtl] { direction: rtl; }
+.bubble.explain { background: #fef9c3; }
+.bubble .ex { font-size: .92em; line-height: 1.5; }

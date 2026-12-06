@@ -50,6 +50,22 @@ function nearNumbers(correct, k, min = 0, max = 20) {
 const numOpt = (n, lang, correct) => ({ kind: 'number', value: n, label: String(n), correct, key: 'n' + n });
 
 
+// ---------- جُمل التوضيح بعد الإجابة ----------
+const CAT_EX = {
+  animal: ['الحيوانات', 'الحَيَوَانَاتِ', 'animals'], fruit: ['الفواكه', 'الفَوَاكِهِ', 'fruits'], veg: ['الخضار', 'الخُضَارِ', 'vegetables'],
+  body: ['أعضاء الجسم', 'أَعْضَاءِ الجِسْمِ', 'body parts'], transport: ['وسائل المواصلات', 'وَسَائِلِ المُوَاصَلَاتِ', 'vehicles'],
+  furniture: ['أثاث البيت', 'أَثَاثِ البَيْتِ', 'furniture'], object: ['الأغراض', 'الأَغْرَاضِ', 'things we use'], clothes: ['الملابس', 'المَلَابِسِ', 'clothes'],
+  job: ['أصحاب المهن', 'أَصْحَابِ المِهَنِ', 'jobs'], nature: ['الطبيعة', 'الطَّبِيعَةِ', 'nature'],
+};
+const minV = (x) => (x.startsWith('ال') ? 'مِنَ ' : 'مِنْ ') + x; // «مِنَ» قبل «ال»
+const pausal = (w) => w.replace(/[ًٌٍَُِ]$/, 'ْ');
+const itemNomV = (id) => withCase(itemV(id).d, 'ُ'); // المعرفة مرفوعة داخل الجملة
+const TIMES_V = ['', 'مَرَّةً وَاحِدَةْ', 'مَرَّتَيْنْ', 'ثَلَاثَ مَرَّاتْ', 'أَرْبَعَ مَرَّاتْ', 'خَمْسَ مَرَّاتْ', 'سِتَّ مَرَّاتْ', 'سَبْعَ مَرَّاتْ', 'ثَمَانِيَ مَرَّاتْ', 'تِسْعَ مَرَّاتْ', 'عَشْرَ مَرَّاتْ'];
+const TIMES_T = ['', 'مرة واحدة', 'مرتين', 'ثلاث مرات', 'أربع مرات', 'خمس مرات', 'ست مرات', 'سبع مرات', 'ثماني مرات', 'تسع مرات', 'عشر مرات'];
+const LCOUNT_V = ['', 'حَرْفٌ وَاحِدْ', 'حَرْفَانْ', 'ثَلَاثَةُ أَحْرُفْ', 'أَرْبَعَةُ أَحْرُفْ', 'خَمْسَةُ أَحْرُفْ', 'سِتَّةُ أَحْرُفْ', 'سَبْعَةُ أَحْرُفْ', 'ثَمَانِيَةُ أَحْرُفْ', 'تِسْعَةُ أَحْرُفْ', 'عَشَرَةُ أَحْرُفْ', 'أَحَدَ عَشَرَ حَرْفَا', 'اثْنَا عَشَرَ حَرْفَا'];
+const lcountT = (n) => (n === 1 ? 'حرف واحد' : n === 2 ? 'حرفان' : n <= 10 ? `${n} أحرف` : `${n} حرفاً`);
+const arLetterV = (c) => (c === 'ة' ? 'التَّاءُ المَرْبُوطَةْ' : 'اأإآ'.includes(c) ? 'الأَلِفْ' : c === 'ى' ? 'الأَلِفُ المَقْصُورَةْ' : 'ءؤئ'.includes(c) ? 'الهَمْزَةْ' : LETTER_V[c] || c);
+
 // أخطاء إملائية قريبة من الكلمة الصحيحة
 const AR_SIM = { 'ب': 'تث', 'ت': 'ثطب', 'ث': 'تس', 'ج': 'حخ', 'ح': 'جخه', 'خ': 'حج', 'د': 'ذض', 'ذ': 'دزظ', 'ر': 'ز', 'ز': 'رذ', 'س': 'شصث', 'ش': 'س', 'ص': 'ضس', 'ض': 'صد', 'ط': 'ظت', 'ظ': 'طذ', 'ع': 'غأ', 'غ': 'ع', 'ف': 'ق', 'ق': 'فك', 'ك': 'ق', 'ة': 'ته', 'ه': 'ةح', 'أ': 'اع', 'إ': 'ا', 'ي': 'ى', 'ى': 'ا' };
 function misspell(w, lang, k) {
@@ -190,11 +206,14 @@ const G = {
     const odd = pick(itemsIn(B).filter(i => !i.amb && !ctx.used.has(i.id)));
     if (!odd) return null;
     const same = sample(itemsIn(A).filter(i => !i.amb), Math.max(2, ctx.n - 1));
+    const ca = CAT_EX[odd.cat], cb = CAT_EX[same[0].cat];
     return {
       key: odd.id,
       text: T(ctx.lang, 'أي واحد مختلف عن الباقي؟', 'Which one does not belong?'),
       options: build(emojiOpt(odd, ctx.lang, true), same.map(w => emojiOpt(w, ctx.lang, false))),
       answer: nm(odd, ctx.lang), av: itemV(odd.id).v,
+      ex: T(ctx.lang, `${def(odd)} من ${ca[0]}، والباقي من ${cb[0]}`, `${odd.en[0].toUpperCase() + odd.en.slice(1)}: ${ca[2]}. The rest: ${cb[2]}.`),
+      exv: `${itemNomV(odd.id)} ${minV(ca[1])}، وَالبَاقِي ${minV(pausal(cb[1]))}`,
     };
   },
 
@@ -354,6 +373,8 @@ const G = {
       visual: { t: 'mix', a: a.hex, b: b.hex },
       sv: `مَاذَا نَحْصُلُ عَلَيْهِ إِذَا خَلَطْنَا ${withCase(colorDefV(m.a), 'َ')} مَعَ ${colorDefV(m.b)}؟`,
       options: build(o(r, true), wrong.map(w => o(w, false))), answer: nm(r, ctx.lang), av: colorV(m.r),
+      ex: T(ctx.lang, `${a.arDef} مع ${b.arDef} يعطيان ${r.arDef}`, `${a.en} + ${b.en} = ${r.en}`),
+      exv: `${withCase(colorDefV(m.a), 'ُ')} مَعَ ${withCase(colorDefV(m.b), 'ِ')} يُعْطِيَانِ: ${colorDefV(m.r)}`,
     };
   },
 
@@ -424,6 +445,8 @@ const G = {
       key: 'sd' + s.id, text: T(ctx.lang, 'كم ضلعاً لهذا الشكل؟', 'How many sides does this shape have?'),
       visual: { t: 'shape', id: s.id, color: pick(SHAPE_COLORS) },
       options: build(numOpt(s.sides, ctx.lang, true), wrong.map(w => numOpt(w, ctx.lang, false))), answer: String(s.sides), av: NUM_V[s.sides],
+      ex: T(ctx.lang, 'نعدّ الأضلاع: ', "Let's count the sides: ") + Array.from({ length: s.sides }, (_, i) => i + 1).join(T(ctx.lang, '، ', ', ')),
+      exv: 'نَعُدُّ الأَضْلَاعَ: ' + Array.from({ length: s.sides }, (_, i) => NUM_V[i + 1]).join('، '),
     };
   },
 
@@ -612,6 +635,8 @@ const G = {
       key: 'lc' + it.id, text: T(ctx.lang, 'كم حرفاً في هذه الكلمة؟', 'How many letters are in this word?'), sv: 'كَمْ حَرْفًا فِي هَذِهِ الكَلِمَةْ؟',
       visual: { t: 'emojiWord', e: it.e, w, ltr: ctx.lang === 'en' },
       options: build(numOpt(n, ctx.lang, true), wrong.map(x => numOpt(x, ctx.lang, false))), answer: numWord(n, ctx.lang), av: NUM_V[n],
+      ex: ctx.lang === 'ar' ? `${[...w].join(' - ')}: ${lcountT(n)}` : `${[...w].join(' - ')}: ${n} letters`,
+      exv: ctx.lang === 'ar' ? `${[...w].map(arLetterV).join('، ')}: ${LCOUNT_V[n]}` : `${[...w].join(', ')}. ${n} letters`,
     };
   },
 
@@ -663,6 +688,8 @@ const G = {
       sv: `${NUM_V[a]} ${opV} كَمْ، يُسَاوِي ${numAcc(res)}؟`, say: T(ctx.lang, '', `${a} ${plus ? 'plus' : 'minus'} what equals ${res}?`),
       visual: { t: 'expr', p: [a, op, '?', '=', res] },
       options: build(numOpt(b, ctx.lang, true), wrong.map(w => numOpt(w, ctx.lang, false))), answer: numWord(b, ctx.lang), av: NUM_V[b],
+      ex: T(ctx.lang, `نتحقّق: ${a} ${op} ${b} = ${res}`, `Check: ${a} ${op} ${b} = ${res}`),
+      exv: `نَتَحَقَّقُ: ${NUM_V[a]} ${opV} ${NUM_V[b]}، يُسَاوِي ${numAcc(res)}`,
     };
   },
 
@@ -683,6 +710,8 @@ const G = {
       key: 'sq' + start + step, text: T(ctx.lang, 'ما العدد التالي؟', 'What number comes next?'), sv: 'مَا العَدَدُ التَّالِي؟',
       visual: { t: 'seq', v: seq },
       options: build(numOpt(next, ctx.lang, true), shuffle(wrong).map(w => numOpt(w, ctx.lang, false))), answer: numWord(next, ctx.lang), av: NUM_V[next],
+      ex: step > 0 ? T(ctx.lang, `في كل مرة نزيد ${step}`, `We add ${step} each time`) : T(ctx.lang, `في كل مرة ننقص ${-step}`, `We take away ${-step} each time`),
+      exv: `فِي كُلِّ مَرَّةٍ ${step > 0 ? 'نَزِيدُ' : 'نُنْقِصُ'} ${numAcc(Math.abs(step))}`,
     };
   },
 
@@ -699,6 +728,8 @@ const G = {
       options: build(numOpt(r, ctx.lang, true), sample(wrong, ctx.n - 1).map(w => numOpt(w, ctx.lang, false))),
       answer: T(ctx.lang, `${a} في ${b} يساوي ${r}`, `${a} times ${b} equals ${r}`),
       av: `${NUM_V[a]} فِي ${NUM_V[b]}، يُسَاوِي ${numAcc(r)}`,
+      ex: a <= 5 ? `${a} × ${b} = ${Array(a).fill(b).join(' + ')}` : T(ctx.lang, `${a} × ${b}: نجمع ${b}، ${TIMES_T[a]}`, `${a} × ${b}: add ${b}, ${a} times`),
+      exv: `يَعْنِي: نَجْمَعُ ${NUM_V[b]}، ${TIMES_V[a]}`,
     };
   },
 
@@ -713,6 +744,8 @@ const G = {
       key: 'eo' + good + even, text: even ? T(ctx.lang, 'أي عدد زوجي؟', 'Which number is even?') : T(ctx.lang, 'أي عدد فردي؟', 'Which number is odd?'),
       sv: even ? 'أَيُّ عَدَدٍ زَوْجِيّ؟' : 'أَيُّ عَدَدٍ فَرْدِيّ؟',
       options: build(numOpt(good, ctx.lang, true), wrong.map(w => numOpt(w, ctx.lang, false))), answer: numWord(good, ctx.lang), av: NUM_V[good],
+      ex: even ? T(ctx.lang, 'العدد الزوجي ينقسم على ٢ بالتساوي', 'An even number splits into 2 equal groups') : T(ctx.lang, 'العدد الفردي لا ينقسم على ٢ بالتساوي', 'An odd number cannot split into 2 equal groups'),
+      exv: even ? 'العَدَدُ الزَّوْجِيُّ يَنْقَسِمُ عَلَى اثْنَيْنِ بِالتَّسَاوِي' : 'العَدَدُ الفَرْدِيُّ لَا يَنْقَسِمُ عَلَى اثْنَيْنِ بِالتَّسَاوِي',
     };
   },
 };
@@ -900,8 +933,10 @@ function buildQuestions(lang, pool, count, ctx) {
       if (!sv) console.warn('no vocalized speech for', q.text);
       q.say = sv || q.text;
       q.answerSay = q.av || q.answer;
+      if (q.ex) q.exSay = q.exv || q.ex;
     } else {
       q.answerSay = q.answer;
+      if (q.ex) q.exSay = q.ex;
     }
     qs.push(q);
   }

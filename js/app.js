@@ -347,6 +347,15 @@ function optionHTML(o, lang) {
   return '';
 }
 
+// جملة توضيح بعد الإجابة (لماذا هذه هي الإجابة؟)
+async function explain(q, lang, bubble, still) {
+  if (!q.ex) return;
+  bubble.innerHTML = `<span class="ex">💡 ${esc(String(q.ex).replace(/\d+/g, d => fmtN(d, lang)))}</span>`;
+  bubble.classList.add('explain');
+  await speak(q.exSay || q.ex, lang);
+  if (still()) await new Promise(r => setTimeout(r, 700));
+}
+
 function sayBtn() { return `<button class="icon-btn say" id="say" aria-label="أعد السؤال" style="width:46px;height:46px;font-size:24px">🔊</button>`; }
 
 function renderQuestion() {
@@ -406,7 +415,8 @@ async function answer(i, btn) {
     bubble.innerHTML = `<span>${lang === 'ar' ? gt(praise) : praise} ${q.answer ? '– ' + esc(q.answer) : ''}</span>`;
     const t0 = Date.now();
     await speak(`${lang === 'ar' ? gv(praise) : praise} ${q.answerSay || q.answer || ''}`, lang);
-    const wait = Math.max(0, 1100 - (Date.now() - t0));
+    if (screen === 'quiz' && game.qs[game.i] === q) await explain(q, lang, bubble, () => screen === 'quiz');
+    const wait = q.ex ? 0 : Math.max(0, 1100 - (Date.now() - t0));
     setTimeout(() => {
       if (screen !== 'quiz') return;
       game.i++;
@@ -741,6 +751,7 @@ async function contestAnswer(q, i, btn, f) {
   app.querySelector('.score-strip').outerHTML = scoreStrip();
   const t0 = Date.now();
   await speak(line, lang);
+  if (screen === 'cquiz') await explain(q, lang, bubble, () => screen === 'cquiz');
   setTimeout(() => {
     if (screen !== 'cquiz') return;
     contest.t++;
