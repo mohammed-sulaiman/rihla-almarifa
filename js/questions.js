@@ -68,6 +68,9 @@ const arLetterV = (c) => (c === 'ة' ? 'التَّاءُ المَرْبُوطَ�
 
 // أخطاء إملائية قريبة من الكلمة الصحيحة
 const AR_SIM = { 'ب': 'تث', 'ت': 'ثطب', 'ث': 'تس', 'ج': 'حخ', 'ح': 'جخه', 'خ': 'حج', 'د': 'ذض', 'ذ': 'دزظ', 'ر': 'ز', 'ز': 'رذ', 'س': 'شصث', 'ش': 'س', 'ص': 'ضس', 'ض': 'صد', 'ط': 'ظت', 'ظ': 'طذ', 'ع': 'غأ', 'غ': 'ع', 'ف': 'ق', 'ق': 'فك', 'ك': 'ق', 'ة': 'ته', 'ه': 'ةح', 'أ': 'اع', 'إ': 'ا', 'ي': 'ى', 'ى': 'ا' };
+const REAL_WORDS = new Set([...ITEMS.flatMap(i => [i.ar, i.en]), ...COLORS.flatMap(c => [c.ar, c.en]),
+  'فلافل', 'قلم', 'علم', 'حلم', 'سمك', 'ملك', 'بحر', 'نهر', 'قمر', 'نمر', 'باب', 'ناب', 'شمس', 'رمل', 'جمل', 'حمل', 'بيت', 'زيت', 'توت', 'حوت',
+  'bear', 'bare', 'pear', 'peer', 'cat', 'cut', 'cot', 'bat', 'hat', 'dog', 'dig', 'bus', 'bud', 'sun', 'son']);
 function misspell(w, lang, k) {
   const out = new Set();
   const L = [...w];
@@ -88,8 +91,8 @@ function misspell(w, lang, k) {
       else if (kind === 3) { a.splice(i, 0, a[i]); add(a.join('')); }
     }
   }
-  // لا نضع «ة» إلا في آخر الكلمة
-  return shuffle([...out].filter(x => lang !== 'ar' || !/ة./.test(x))).slice(0, k);
+  // لا نضع «ة» إلا في آخر الكلمة، ولا نضع كلمة حقيقية أخرى كخيار خاطئ
+  return shuffle([...out].filter(x => (lang !== 'ar' || !/ة./.test(x)) && !REAL_WORDS.has(x))).slice(0, k);
 }
 
 // عناصر أسماؤها قريبة (الحرف الأول نفسه، ثم طول متقارب)
@@ -600,6 +603,58 @@ const G = {
     };
   },
 
+  // أي واحد لونه مختلف؟
+  oddColor(ctx) {
+    const colored = ITEMS.filter(i => i.color && !i.amb);
+    const byC = {}; for (const i of colored) (byC[i.color] ||= []).push(i);
+    const cs = Object.keys(byC).filter(c => byC[c].length >= ctx.n - 1);
+    const c = pick(cs);
+    if (!c) return null;
+    const odd = pick(colored.filter(i => i.color !== c && !ctx.used.has('oc' + i.id)));
+    if (!odd) return null;
+    const same = sample(byC[c], ctx.n - 1);
+    const C = COLOR[c], O = COLOR[odd.color];
+    return {
+      key: 'oc' + odd.id, text: T(ctx.lang, 'أي واحد لونه مختلف عن الباقي؟', 'Which one is a different color?'), sv: 'أَيُّ وَاحِدٍ لَوْنُهُ مُخْتَلِفٌ عَنِ البَاقِي؟',
+      options: build(emojiOpt(odd, ctx.lang, true), same.map(w => emojiOpt(w, ctx.lang, false))),
+      answer: nm(odd, ctx.lang), av: itemV(odd.id).v,
+      ex: T(ctx.lang, `لون ${def(odd)} ${O.ar}، ولون الباقي ${C.ar}`, `The ${odd.en} is ${O.en}; the rest are ${C.en}.`),
+      exv: `لَوْنُ ${withCase(itemV(odd.id).g, 'ِ')} ${withCase(colorV(odd.color), 'ُ')}، وَلَوْنُ البَاقِي ${colorV(c)}`,
+    };
+  },
+
+  // كم شيئاً لونه كذا؟
+  colorCount(ctx) {
+    const colored = ITEMS.filter(i => i.color && !i.amb);
+    const c = pick([...new Set(colored.map(i => i.color))].filter(x => colored.filter(i => i.color === x).length >= 3));
+    const n = 1 + rnd(Math.min(5, colored.filter(i => i.color === c).length));
+    if (ctx.used.has('cc' + c + n)) return null;
+    const yes = sample(colored.filter(i => i.color === c), n);
+    const no = sample(colored.filter(i => i.color !== c), 3 + rnd(3));
+    const wrong = nearNumbers(n, ctx.n - 1, 0, 9);
+    return {
+      key: 'cc' + c + n, text: T(ctx.lang, `كم شيئاً لونه ${COLOR[c].ar}؟`, `How many things are ${COLOR[c].en}?`), sv: `كَمْ شَيْئًا لَوْنُهُ ${colorV(c)}؟`,
+      visual: { t: 'emojis', v: shuffle([...yes, ...no]).map(i => i.e) },
+      options: build(numOpt(n, ctx.lang, true), wrong.map(w => numOpt(w, ctx.lang, false))), answer: numWord(n, ctx.lang), av: NUM_V[n],
+      ex: T(ctx.lang, `نعدّ: ${yes.map(i => i.ar).join('، ')} = ${n}`, `Count: ${yes.map(i => i.en).join(', ')} = ${n}`),
+      exv: `نَعُدُّ: ${yes.map(i => itemV(i.id).v).join('، ')}: ${NUM_V[n]}`,
+    };
+  },
+
+  // الكتابة الصحيحة لاسم اللون
+  spellColor(ctx) {
+    const c = pick(COLORS.filter(x => !ctx.used.has('spc' + x.id) && (ctx.lang === 'ar' || x.en.length >= 3)));
+    if (!c) return null;
+    const w = nm(c, ctx.lang);
+    const wrong = [...misspell(w, ctx.lang, ctx.n - 1)];
+    if (wrong.length < Math.min(2, ctx.n - 1)) return null;
+    const o = (v, ok) => ({ kind: 'text', value: v, label: v, correct: ok, key: v });
+    return {
+      key: 'spc' + c.id, text: T(ctx.lang, 'اختر الكتابة الصحيحة', 'Pick the correct spelling'), sv: 'اخْتَرِ الكِتَابَةَ الصَّحِيحَةْ',
+      visual: { t: 'swatch', c: c.hex }, options: build(o(w, true), wrong.map(x => o(x, false))), answer: w, av: ctx.lang === 'ar' ? colorV(c.id) : w,
+    };
+  },
+
   // اسم الصورة من بين كلمات متشابهة (تبدأ بالحرف نفسه غالباً)
   whatIsHard(ctx, { cats }) {
     const pool = itemsIn(cats).filter(i => !ctx.used.has('wh' + i.id));
@@ -861,7 +916,7 @@ const R = (cats) => [['spell', { cats }], ['whatIsHard', { cats }], ['readHard',
 const ADV = {
   animals: [...R(['animal']), ['fact', { key: 'animal' }]],
   food: [...R(['fruit', 'veg']), ['fact', { key: 'food' }]],
-  colors: [['colorWord'], ['colorMix'], ['colorWord'], ['spell', { cats: ['fruit', 'veg'] }]],
+  colors: [['colorWord'], ['colorMix'], ['spellColor'], ['oddColor'], ['oddColor'], ['colorCount'], ['colorCount'], ['spellColor']],
   shapes: [['shapeSides'], ['shapeObject'], ['shapeName'], ['shapeSides']],
   numbers: [['missingNum'], ['sequence'], ['evenOdd'], ['add'], ['sub'], ['missingNum'], ['sequence']],
   letters: [...R(['animal', 'fruit', 'veg', 'object', 'transport']), ['missingLetter'], ['spell', { cats: ['furniture', 'clothes', 'body'] }]],
@@ -915,8 +970,15 @@ function levelInfo(age, level = 0) {
   return { a: Math.min(2, eff), x: Math.min(2, Math.max(0, eff - 2)) };
 }
 
+// ذاكرة الأسئلة الأخيرة خلال الجلسة (عبر كل المراحل والإعادات) حتى لا يتكرر السؤال نفسه قريباً
+const RECENT = { ar: [], en: [] };
+const RECENT_MAX = 150;
+// مفتاح العنصر نفسه أياً كان نوع السؤال (الكتابة، اسم الصورة، عدد الحروف...)
+const itemKey = (k) => k.replace(/^(sp|wh|rd|lc|ll|t:)/, '');
 function buildQuestions(lang, pool, count, ctx) {
   const qs = [];
+  const recent = new Set(RECENT[lang]);
+  let avoidRecent = true;
   let order = shuffle(pool);
   let guard = 0, fails = 0;
   while (qs.length < count && guard++ < 400) {
@@ -924,12 +986,18 @@ function buildQuestions(lang, pool, count, ctx) {
     const [g, args] = order.shift();
     let q = null;
     try { q = G[g](ctx, args || {}); } catch (e) { q = null; } // مجموعة نفدت
-    if (!q || ctx.used.has(q.key) || q.options.length < 2 || (qs.length && qs[qs.length - 1].key === q.key)) {
-      // إذا نفدت العناصر نسمح بالتكرار (مع منع تكرار السؤال نفسه مباشرة)
-      if (++fails > 25) { ctx.used = new Set(qs.length ? [qs[qs.length - 1].key] : []); fails = 0; }
+    if (!q || ctx.used.has(q.key) || ctx.used.has(itemKey(q.key)) || q.options.length < 2 || (qs.length && qs[qs.length - 1].key === q.key)
+      || (avoidRecent && (recent.has(q.key) || recent.has(itemKey(q.key))))) {
+      // إذا نفدت العناصر: نسمح أولاً بما ظهر في المراحل السابقة، ثم بالتكرار (مع منع تكرار السؤال نفسه مباشرة)
+      if (++fails > 25) {
+        if (avoidRecent) avoidRecent = false;
+        else ctx.used = new Set(qs.length ? [qs[qs.length - 1].key] : []);
+        fails = 0;
+      }
       continue;
     }
     ctx.used.add(q.key);
+    ctx.used.add(itemKey(q.key));
     q.lang = lang;
     if (lang === 'ar') {
       // النطق المشكول: نص خاص بالسؤال، أو سؤال معلومات، أو عبارة ثابتة
@@ -944,6 +1012,9 @@ function buildQuestions(lang, pool, count, ctx) {
     }
     qs.push(q);
   }
+  const r = RECENT[lang];
+  for (const q of qs) r.push(q.key, itemKey(q.key));
+  if (r.length > RECENT_MAX) r.splice(0, r.length - RECENT_MAX);
   return qs;
 }
 

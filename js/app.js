@@ -319,6 +319,7 @@ function visualHTML(v, lang) {
     case 'letter': return `<div class="v-letter">${v.v}</div>`;
     case 'number': return `<div class="v-letter" style="color:var(--blue-d)">${fmtN(v.v, lang)}</div>`;
     case 'shape': return `<div class="v-shape">${shapeSVG(v.id, v.color)}</div>`;
+    case 'swatch': return `<div class="v-swatch" style="background:${v.c}"></div>`;
     case 'mix': return `<div class="v-mix"><span class="blob" style="background:${v.a}"></span>+<span class="blob" style="background:${v.b}"></span>=<span>؟</span></div>`;
     case 'eq': {
       if (v.e) {
