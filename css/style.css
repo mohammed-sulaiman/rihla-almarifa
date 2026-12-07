@@ -349,3 +349,16 @@ input { font-family: inherit; }
 .bubble.explain { background: #fef9c3; }
 .bubble .ex { font-size: .92em; line-height: 1.5; }
 .v-swatch { width: clamp(120px, 34vw, 190px); aspect-ratio: 1; border-radius: 50%; border: 8px solid #fff; box-shadow: 0 8px 0 rgba(0,0,0,.08), inset 0 -14px 0 rgba(0,0,0,.12); }
+
+/* العدّاد التنازلي */
+.timer { position: relative; width: 52px; height: 52px; flex: none; transition: transform .2s; }
+.timer svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.timer circle { fill: #fff; stroke-width: 5; }
+.timer .tb { stroke: #e2e8f0; }
+.timer .tf { fill: none; stroke: #22c55e; stroke-linecap: round; transition: stroke-dashoffset 1s linear, stroke .3s; }
+.timer b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 19px; font-weight: 900; color: #15803d; }
+.timer.warn .tf { stroke: #f59e0b; } .timer.warn b { color: #b45309; }
+.timer.danger .tf { stroke: #ef4444; } .timer.danger b { color: #dc2626; }
+.timer.danger { animation: tpulse .5s ease-in-out infinite alternate; }
+.timer.off { opacity: .45; animation: none; }
+@keyframes tpulse { from { transform: scale(1); } to { transform: scale(1.15); } }

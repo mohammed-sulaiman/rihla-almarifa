@@ -88,6 +88,16 @@ export const sfx = {
     tone(N(79), 0.3, 0.3, { type: 'triangle', vol: 0.2 });
     tone(N(86), 0.42, 0.45, { type: 'triangle', vol: 0.2 });
   },
+  // دقّة العدّاد: هادئة، وفي الثواني الخمس الأخيرة أعلى وأسرع (دقّتان)
+  tick(urgent = false) {
+    if (!settings.sfx) return;
+    if (urgent) { tone(1400, 0, 0.05, { type: 'square', vol: 0.09 }); tone(1400, 0.5, 0.05, { type: 'square', vol: 0.09 }); }
+    else tone(900, 0, 0.035, { type: 'triangle', vol: 0.06 });
+  },
+  timeUp() {
+    if (!settings.sfx) return; unlockAudio();
+    tone(N(64), 0, 0.15, { type: 'square', vol: 0.09 }); tone(N(60), 0.17, 0.15, { type: 'square', vol: 0.09 }); tone(N(55), 0.34, 0.45, { type: 'square', vol: 0.09, slideTo: N(50) });
+  },
   whoosh() { if (!settings.sfx) return; noise(0, 0.3, { vol: 0.08, from: 600, to: 3000 }); },
   locked() { if (!settings.sfx) return; tone(N(50), 0, 0.12, { type: 'square', vol: 0.06 }); tone(N(50), 0.15, 0.12, { type: 'square', vol: 0.06 }); },
 };

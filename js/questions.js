@@ -1399,21 +1399,54 @@ function buildQuestions(lang, pool, count, ctx) {
 export function makeStage(lang, age, worldIdx, stage, level = 0) {
   const w = WORLDS[worldIdx];
   const { a, x } = levelInfo(age, level);
-  let pool, st, adv;
   if (w.review) {
-    // مراجعة: خليط من كل العوالم
-    st = Math.min(2, stage + (a > 0 ? 1 : 0) + x);
-    pool = WORLDS.filter(v => !v.review).flatMap(v => v.pools[a][st]);
-    adv = WORLDS.filter(v => !v.review).flatMap(v => advFor(v, x));
-  } else {
-    st = Math.min(2, stage + x);
-    pool = w.pools[a][st];
-    adv = advFor(w, x);
+    // التحدي الأخير: خليط من كل العوالم
+    const st = Math.min(2, stage + (a > 0 ? 1 : 0) + x);
+    const pool = mixPool(WORLDS.filter(v => !v.review).flatMap(v => v.pools[a][st]), WORLDS.filter(v => !v.review).flatMap(v => advFor(v, x)), advRatio(effOf(age, level), stage, true));
+    const ctx = { lang, age: a, x, stage: st, n: Math.min(6, optionCount(a, 2) + x), used: new Set() };
+    return buildQuestions(lang, pool, QUESTIONS_PER_STAGE[a] + 2 + x * 2, ctx);
   }
-  pool = mixPool(pool, adv, advRatio(effOf(age, level), stage, w.review));
-  const count = QUESTIONS_PER_STAGE[a] + (w.review ? 2 : 0) + x * 2;
-  const ctx = { lang, age: a, x, stage: st, n: Math.min(6, optionCount(a, w.review ? 2 : st) + x), used: new Set() };
-  return buildQuestions(lang, pool, count, ctx);
+  // مرحلة ممزوجة: موضوع العالم نحو ٤٠٪، والباقي من ٣ مواضيع أخرى (المواضيع السابقة أولاً للمراجعة، ثم القادمة بأسهل أسئلتها)
+  const count = QUESTIONS_PER_STAGE[a] + x * 2;
+  const st = Math.min(2, stage + x);
+  const ctx = { lang, age: a, x, stage: st, n: Math.min(6, optionCount(a, st) + x), used: new Set() };
+  const real = WORLDS.filter(v => !v.review);
+  const passed = shuffle(real.filter((v, i) => i < worldIdx));
+  const future = real.filter((v, i) => i > worldIdx);
+  const others = [...passed.slice(0, 3), ...future].slice(0, 3);
+  const nMain = Math.ceil(count * 0.4);
+  const parts = [{ w, n: nMain, stage, st }];
+  others.forEach((v, i) => {
+    const n = Math.floor((count - nMain) / others.length) + (i < (count - nMain) % others.length ? 1 : 0);
+    const isFuture = WORLDS.indexOf(v) > worldIdx;
+    parts.push({ w: v, n, stage: isFuture ? 0 : stage, st: isFuture ? Math.min(2, x) : st });
+  });
+  const groups = parts.map(p => {
+    ctx.stage = p.st;
+    const pool = mixPool(p.w.pools[a][p.st], advFor(p.w, x), advRatio(effOf(age, level), p.stage, false));
+    const qs = buildQuestions(lang, pool, p.n, ctx);
+    qs.forEach(q => { q.world = p.w.id; });
+    return qs;
+  });
+  return interleave(groups);
+}
+
+// ترتيب الأسئلة: لا يأتي أكثر من سؤالين متتاليين من الموضوع نفسه، ونبدأ بموضوع العالم
+function interleave(groups) {
+  const g = groups.map(x => x.slice()).filter(x => x.length);
+  const out = [];
+  while (g.some(x => x.length)) {
+    const n = out.length;
+    const blocked = n >= 2 && out[n - 1].world === out[n - 2].world ? out[n - 1].world : null;
+    let cand = g.filter(x => x.length && x[0].world !== blocked);
+    if (!cand.length) cand = g.filter(x => x.length);
+    if (n === 0) cand = [g[0]];
+    else if (n >= 1) { const nonLast = cand.filter(x => x[0].world !== out[n - 1].world); if (nonLast.length && Math.random() < 0.75) cand = nonLast; }
+    const max = Math.max(...cand.map(x => x.length));
+    const pickG = pick(cand.filter(x => x.length >= max - 1));
+    out.push(pickG.shift());
+  }
+  return out;
 }
 
 // أسئلة المسابقة: عالم محدد أو خليط (worldIdx = -1)

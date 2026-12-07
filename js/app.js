@@ -6,7 +6,7 @@ import { sfx, speak, stopSpeech, startMusic, stopMusic, unlockAudio, configureAu
 // ---------- الحالة والتخزين ----------
 const KEY = 'rihla-v1';
 const TOTAL = WORLDS.length * STAGES_PER_WORLD;
-const defaults = { profiles: [], current: null, settings: { sfx: true, music: true, voice: true, rate: 0.9, digits: 'eastern' } };
+const defaults = { profiles: [], current: null, settings: { sfx: true, music: true, voice: true, rate: 0.9, digits: 'eastern', timer: true } };
 let store;
 try { store = { ...defaults, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch (e) { store = { ...defaults }; }
 store.settings = { ...defaults.settings, ...store.settings };
@@ -37,6 +37,7 @@ let screen = 'start';
 let backFn = null;
 function show(name, html, onBack = null) {
   stopSpeech();
+  stopTimer();
   screen = name;
   backFn = onBack;
   app.innerHTML = html;
@@ -273,6 +274,39 @@ function mapScreen(lang, justUnlocked = -1) {
   addEventListener('resize', onResize);
 }
 
+// ---------- العدّاد التنازلي لكل سؤال ----------
+// الزمن بالثواني حسب الصعوبة [سهل، متوسط، صعب] والعمر، وخمس ثوانٍ إضافية لأسئلة القراءة
+const TIME = [[45, 35, 30], [35, 28, 24], [28, 22, 20]];
+const timeFor = (age, level, q) => TIME[level || 0][age || 0] + (q.options.some(o => o.kind === 'text') || q.visual?.t === 'word' ? 5 : 0);
+const RING = 2 * Math.PI * 20;
+const timerHTML = () => `<div class="timer" id="timer" hidden><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="20" class="tb"/><circle cx="24" cy="24" r="20" class="tf" id="tring" style="stroke-dasharray:${RING.toFixed(1)}"/></svg><b id="tnum"></b></div>`;
+let tmr = null;
+function stopTimer() { clearInterval(tmr); tmr = null; app.querySelector('#timer')?.classList.add('off'); }
+function hideTimer() { stopTimer(); const t = app.querySelector('#timer'); if (t) t.hidden = true; }
+function startTimer(total, lang, alive, onEnd) {
+  stopTimer();
+  const el = app.querySelector('#timer');
+  if (!el || !store.settings.timer) return;
+  el.hidden = false;
+  el.classList.remove('off', 'warn', 'danger');
+  let left = total;
+  const draw = () => {
+    el.querySelector('#tnum').textContent = fmtN(left, lang);
+    el.querySelector('#tring').style.strokeDashoffset = (RING * (1 - left / total)).toFixed(1);
+    el.classList.toggle('warn', left <= total / 2 && left > 5);
+    el.classList.toggle('danger', left <= 5);
+  };
+  draw();
+  tmr = setInterval(() => {
+    if (!alive()) { stopTimer(); return; }
+    if (modalRoot.innerHTML) return; // متوقف أثناء نافذة الخروج
+    left--;
+    draw();
+    if (left <= 0) { stopTimer(); sfx.timeUp(); onEnd(); } else sfx.tick(left <= 5);
+  }, 1000);
+}
+const speakThen = (p) => Promise.race([p, new Promise(r => setTimeout(r, 9000))]);
+
 // ---------- اللعب ----------
 let game = null;
 function startStage(lang, g) {
@@ -286,6 +320,7 @@ function startStage(lang, g) {
     <section class="screen quiz">
       <div class="quiz-top">
         <button class="icon-btn" id="close">✖️</button>
+        ${timerHTML()}
         <div class="progress"><i id="bar" style="width:0%"></i><b id="qnum" dir="ltr"></b></div>
         <span class="pill" style="--wc:${w.color}"><span class="emo">${w.icon}</span>${fmtN(g + 1, lang)}</span>
       </div>
@@ -375,6 +410,7 @@ function goTo(i) {
   if (!game || i < 0) return;
   if (i > game.i && !qst(game.i).done) return; // التالي يظهر بعد الإجابة فقط
   stopSpeech();
+  stopTimer();
   if (i >= game.qs.length) { game.tok++; finishStage(); return; }
   game.i = i;
   $('#mascot').className = 'mascot emo';
@@ -421,7 +457,36 @@ function renderQuestion() {
     return;
   }
   const tok = game.tok;
-  setTimeout(() => { if (game.tok === tok && screen === 'quiz') sayQ(); }, 250);
+  hideTimer();
+  const alive = () => screen === 'quiz' && game.tok === tok;
+  // يبدأ العدّ بعد قراءة السؤال
+  setTimeout(async () => {
+    if (!alive()) return;
+    await speakThen(sayQ());
+    if (alive() && !qst(game.i).done) startTimer(timeFor(child()?.age, child()?.level, q), lang, alive, () => timeUp(q, tok));
+  }, 250);
+}
+
+// انتهى الوقت: تُحسب محاولة خاطئة، وتظهر الإجابة الصحيحة وتوضيحها ثم ننتقل
+async function timeUp(q, tok) {
+  if (game.busy || game.tok !== tok) return;
+  const alive = () => screen === 'quiz' && game.tok === tok;
+  const lang = game.lang;
+  const st = qst(game.i);
+  game.busy = true;
+  game.mistakes++;
+  const ci = q.options.findIndex(o => o.correct);
+  st.done = true; st.right = ci; st.timeout = true;
+  updateNav();
+  $('#bar').style.width = (game.st.filter(x => x && x.done).length / game.qs.length * 100) + '%';
+  app.querySelectorAll('.opt').forEach(b => { b.classList.remove('hint'); b.classList.add(+b.dataset.i === ci ? 'correct' : 'faded'); });
+  $('#mascot').className = 'mascot emo sad';
+  const bubble = $('#bubble');
+  bubble.className = 'bubble bad';
+  bubble.innerHTML = `<span>⏰ ${lang === 'ar' ? 'انتهى الوقت! الإجابة' : "Time's up! The answer is"}: ${esc(String(q.answer || '').replace(/\d+/g, d => fmtN(d, lang)))}</span>`;
+  await speak(lang === 'ar' ? `انْتَهَى الوَقْتْ! الإِجَابَةُ الصَّحِيحَةُ: ${q.answerSay || q.answer || ''}` : `Time's up! The answer is ${q.answer || ''}`, lang);
+  if (alive()) await explain(q, lang, bubble, alive);
+  if (alive()) setTimeout(() => { if (alive()) goTo(game.i + 1); }, 600);
 }
 
 function burst(el, emojis = ['⭐', '✨', '🌟', '💫']) {
@@ -453,6 +518,7 @@ async function answer(i, btn) {
   const alive = () => screen === 'quiz' && game.tok === tok;
   if (o.correct) {
     game.busy = true;
+    stopTimer();
     const st = qst(game.i);
     st.done = true; st.right = i;
     updateNav();
@@ -585,6 +651,7 @@ function settingsScreen() {
         <div class="card">
           <div class="set-row"><span>🔔 المؤثرات الصوتية</span>${tg('sfx')}</div>
           <div class="set-row"><span>🎵 الموسيقى</span>${tg('music')}</div>
+          <div class="set-row"><span>⏱️ عدّاد الوقت<small>لكل سؤال، حسب العمر والصعوبة</small></span>${tg('timer')}</div>
           <div class="set-row"><span>🗣️ نطق الأسئلة<small>يستخدم صوت الجهاز</small></span>${tg('voice')}</div>
           <div class="set-row"><span>🐢 سرعة النطق</span><div class="seg" data-seg="rate">
             ${[[0.7, 'بطيء'], [0.9, 'عادي'], [1.1, 'سريع']].map(([v, l]) => `<button data-v="${v}" class="${s.rate === v ? 'sel' : ''}">${l}</button>`).join('')}</div></div>
@@ -710,7 +777,7 @@ function startContest(players) {
   curLang = lang;
   players = shuffle(players);
   players.forEach(p => { p.qs = makeContest(lang, p.age, level, wi, rounds); p.score = 0; });
-  contest = { lang, players, rounds, t: 0, busy: false };
+  contest = { lang, players, rounds, level, t: 0, busy: false };
   contestTurn();
 }
 
@@ -759,7 +826,7 @@ function contestQuestion() {
   const r = Math.floor(contest.t / n) + 1;
   show('cquiz', `
     <section class="screen quiz">
-      <div class="quiz-top"><button class="icon-btn" id="close">✖️</button>${scoreStrip()}<span class="pill qcount" dir="ltr">${fmtN(r, lang)}/${fmtN(contest.rounds, lang)}</span></div>
+      <div class="quiz-top"><button class="icon-btn" id="close">✖️</button>${timerHTML()}${scoreStrip()}<span class="pill qcount" dir="ltr">${fmtN(r, lang)}/${fmtN(contest.rounds, lang)}</span></div>
       <div class="quiz-body" dir="${lang === 'ar' ? 'rtl' : 'ltr'}" lang="${lang}">
         <div class="prompt"><div class="mascot emo" id="mascot">${pl.avatar}</div><div class="bubble" id="bubble"><span>${esc(qText(q, f))}</span>${sayBtn()}</div></div>
         <div class="visual" id="visual">${visualHTML(q.visual, lang)}</div>
@@ -773,7 +840,12 @@ function contestQuestion() {
   app.querySelectorAll('.opt').forEach(b => b.addEventListener('click', () => contestAnswer(q, +b.dataset.i, b, f)));
   on('#cnext', contestNext);
   const tok = contest.tok;
-  setTimeout(() => { if (contest.tok === tok && screen === 'cquiz') sayQ(); }, 250);
+  const alive = () => screen === 'cquiz' && contest.tok === tok && !contest.busy;
+  setTimeout(async () => {
+    if (!alive()) return;
+    await speakThen(sayQ());
+    if (alive()) startTimer(timeFor(pl.age, contest.level, q), lang, alive, () => contestAnswer(q, -1, null, f));
+  }, 250);
 }
 
 // الانتقال إلى الدور التالي (يدوياً بزر «التالي» أو تلقائياً بعد التوضيح)
@@ -788,6 +860,7 @@ function contestNext() {
 async function contestAnswer(q, i, btn, f) {
   if (contest.busy) return;
   contest.busy = true;
+  stopTimer();
   const tok = contest.tok;
   const alive = () => screen === 'cquiz' && contest.tok === tok;
   const last = contest.t + 1 >= contest.players.length * contest.rounds;
@@ -811,12 +884,12 @@ async function contestAnswer(q, i, btn, f) {
     bubble.innerHTML = `<span>${lang === 'ar' ? gt(praise, f) : praise} +⭐</span>`;
     line = `${lang === 'ar' ? gv(praise, f) : praise} ${q.answerSay || q.answer || ''}`;
   } else {
-    btn.classList.add('wrong');
+    btn?.classList.add('wrong');
     cbtn.classList.add('correct');
     sfx.wrong();
     $('#mascot').className = 'mascot emo sad';
     bubble.className = 'bubble bad';
-    bubble.innerHTML = `<span>${cL('الإجابة الصحيحة', 'The answer is')}: ${esc(String(q.answer || '').replace(/\d+/g, d => fmtN(d, lang)))}</span>`;
+    bubble.innerHTML = `<span>${i < 0 ? '⏰ ' + cL('انتهى الوقت! ', "Time's up! ") : ''}${cL('الإجابة الصحيحة', 'The answer is')}: ${esc(String(q.answer || '').replace(/\d+/g, d => fmtN(d, lang)))}</span>`;
     line = cL(`الإِجَابَةُ الصَّحِيحَةُ: ${q.answerSay || q.answer || ''}`, `The answer is ${q.answer || ''}`);
   }
   app.querySelector('.score-strip').outerHTML = scoreStrip();
