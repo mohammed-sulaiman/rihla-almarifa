@@ -116,6 +116,13 @@ const ALT_AR = {
 const BOTH = ['cucumber', 'pepper', 'eggplant', 'teddy'];
 const noClash = (list, it) => list.filter(w => !clash(w, it));
 
+const SH_NUM = {
+  triangle: { t: ['مثلث', 'مثلثين'], v: [['مُثَلَّثٍ', 'مُثَلَّثْ'], ['مُثَلَّثَيْنِ', 'مُثَلَّثَيْنْ']] },
+  square: { t: ['مربع', 'مربعين'], v: [['مُرَبَّعٍ', 'مُرَبَّعْ'], ['مُرَبَّعَيْنِ', 'مُرَبَّعَيْنْ']] },
+  rectangle: { t: ['مستطيل', 'مستطيلين'], v: [['مُسْتَطِيلٍ', 'مُسْتَطِيلْ'], ['مُسْتَطِيلَيْنِ', 'مُسْتَطِيلَيْنْ']] },
+  pentagon: { t: ['شكل خماسي', 'شكلين خماسيين'], v: [['شَكْلٍ خُمَاسِيٍّ', 'شَكْلٍ خُمَاسِيّ'], ['شَكْلَيْنِ خُمَاسِيَّيْنِ', 'شَكْلَيْنِ خُمَاسِيَّيْنْ']] },
+  hexagon: { t: ['شكل سداسي', 'شكلين سداسيين'], v: [['شَكْلٍ سُدَاسِيٍّ', 'شَكْلٍ سُدَاسِيّ'], ['شَكْلَيْنِ سُدَاسِيَّيْنِ', 'شَكْلَيْنِ سُدَاسِيَّيْنْ']] },
+};
 const SH_LI = { triangle: 'لِلْمُثَلَّثْ', square: 'لِلْمُرَبَّعْ', rectangle: 'لِلْمُسْتَطِيلْ', diamond: 'لِلْمُعَيَّنْ', pentagon: 'لِلشَّكْلِ الخُمَاسِيّ', hexagon: 'لِلشَّكْلِ السُّدَاسِيّ' };
 const SIDES_V = { 3: 'ثَلَاثَةُ أَضْلَاعْ', 4: 'أَرْبَعَةُ أَضْلَاعْ', 5: 'خَمْسَةُ أَضْلَاعْ', 6: 'سِتَّةُ أَضْلَاعْ' };
 const CORNERS_V = { 3: 'ثَلَاثُ زَوَايَا', 4: 'أَرْبَعُ زَوَايَا', 5: 'خَمْسُ زَوَايَا', 6: 'سِتُّ زَوَايَا' };
@@ -719,26 +726,29 @@ const G = {
   },
 
   // ---- أشكال للمستوى الأعلى ----
-  // كم ضلعاً/زاوية للشكل؟ — بالاسم فقط بلا رسم
+  // كم ضلعاً في «مثلثين وشكل سداسي»؟ — بالأسماء فقط بلا رسم: تذكّر عدد الأضلاع ثم الجمع
   sidesByName(ctx) {
-    const s = pick(SHAPES.filter(x => x.sides > 0 && !ctx.used.has('sn' + x.id)));
-    if (!s) return null;
-    const corner = Math.random() < 0.5;
-    const wrong = nearNumbers(s.sides, ctx.n - 1, 2, 8).filter(x => x !== s.sides);
+    const ids = shuffle(Object.keys(SH_NUM)).slice(0, 2);
+    const parts = ids.map(id => ({ s: SHAPE[id], k: 1 + rnd(2) }));
+    if (parts.every(p => p.k === 1) && Math.random() < 0.7) parts[rnd(2)].k = 2;
+    const sum = parts.reduce((a, p) => a + p.k * p.s.sides, 0);
+    const key = 'sn' + parts.map(p => p.s.id + p.k).sort().join('');
+    if (ctx.used.has(key)) return null;
+    const txt = parts.map(p => SH_NUM[p.s.id].t[p.k - 1]).join(' و');
+    const voc = parts.map((p, i) => SH_NUM[p.s.id].v[p.k - 1][i === parts.length - 1 ? 1 : 0]).join(' وَ');
+    const terms = parts.flatMap(p => Array(p.k).fill(p.s.sides));
     return {
-      key: 'sn' + s.id,
-      text: T(ctx.lang, `كم ${corner ? 'زاوية' : 'ضلعاً'} ل${s.arDef.slice(1)}؟`, `How many ${corner ? 'corners' : 'sides'} does a ${s.en} have?`),
-      sv: `كَمْ ${corner ? 'زَاوِيَةً' : 'ضِلْعًا'} ${SH_LI[s.id]}؟`,
-      visual: { t: 'word', v: nm(s, ctx.lang) },
-      options: build(numOpt(s.sides, ctx.lang, true), wrong.map(w => numOpt(w, ctx.lang, false))), answer: numWord(s.sides, ctx.lang), av: NUM_V[s.sides],
-      ex: T(ctx.lang, `ل${s.arDef.slice(1)} ${s.sides} أضلاع و${s.sides} زوايا`, `A ${s.en} has ${s.sides} sides and ${s.sides} corners.`),
-      exv: `${withCase(SH_LI[s.id], "ِ")} ${SIDES_V[s.sides]}، وَ${CORNERS_V[s.sides]}`,
+      key, text: T(ctx.lang, `كم ضلعاً في ${txt}؟`, `How many sides do ${parts.map(p => p.k + ' ' + p.s.en + (p.k > 1 ? 's' : '')).join(' and ')} have altogether?`),
+      sv: `كَمْ ضِلْعًا فِي ${voc}؟`,
+      options: build(numOpt(sum, ctx.lang, true), nearNumbers(sum, ctx.n - 1, 4, 24).map(w => numOpt(w, ctx.lang, false))), answer: numWord(sum, ctx.lang), av: NUM_V[sum],
+      ex: `${terms.join(' + ')} = ${sum}`,
+      exv: `${terms.map(x => NUM_V[x]).join(' زَائِدْ ')}، يُسَاوِي ${numAcc(sum)}`,
     };
   },
 
   // أي شكل له ٣ / ٥ / ٦ أضلاع؟ — الخيارات رسوم بلا أسماء
   shapeBySides(ctx) {
-    const k = pick([3, 5, 6].filter(x => !ctx.used.has('bs' + x)));
+    const k = pick([5, 6].filter(x => !ctx.used.has('bs' + x)));
     if (!k) return null;
     const s = SHAPES.find(x => x.sides === k);
     const wrong = sample(SHAPES.filter(x => x.sides !== k && x.id !== 'star'), ctx.n - 1);
