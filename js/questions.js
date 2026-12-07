@@ -69,7 +69,7 @@ const arLetterV = (c) => (c === 'ة' ? 'التَّاءُ المَرْبُوطَ�
 // أخطاء إملائية قريبة من الكلمة الصحيحة
 const AR_SIM = { 'ب': 'تث', 'ت': 'ثطب', 'ث': 'تس', 'ج': 'حخ', 'ح': 'جخه', 'خ': 'حج', 'د': 'ذض', 'ذ': 'دزظ', 'ر': 'ز', 'ز': 'رذ', 'س': 'شصث', 'ش': 'س', 'ص': 'ضس', 'ض': 'صد', 'ط': 'ظت', 'ظ': 'طذ', 'ع': 'غأ', 'غ': 'ع', 'ف': 'ق', 'ق': 'فك', 'ك': 'ق', 'ة': 'ته', 'ه': 'ةح', 'أ': 'اع', 'إ': 'ا', };
 const REAL_WORDS = new Set([...ITEMS.flatMap(i => [i.ar, i.en]), ...COLORS.flatMap(c => [c.ar, c.en]),
-  'فلافل', 'ورد', 'وريد', 'بين', 'بن', 'بنى', 'ثني', 'تين', 'حمر', 'أحمد', 'أخضر', 'زرق', 'صفر', 'سود', 'بيض', 'رماد', 'خضر', 'قلم', 'علم', 'حلم', 'سمك', 'ملك', 'بحر', 'نهر', 'قمر', 'نمر', 'باب', 'ناب', 'شمس', 'رمل', 'جمل', 'حمل', 'بيت', 'زيت', 'توت', 'حوت',
+  'فلافل', 'جمال', 'مطار', 'متر', 'ماطر', 'قادم', 'قدام', 'سارة', 'معالم', 'جذر', 'دك', 'قضم', 'أنب', 'جامل', 'كدم', 'حروف', 'صروخ', 'سلج', 'ثالج', 'فرشة', 'درجة', 'شحنة', 'مزة', 'كتب', 'طار', 'تيار', 'عانب', 'هلزون', 'ورد', 'وريد', 'بين', 'بن', 'بنى', 'ثني', 'تين', 'حمر', 'أحمد', 'أخضر', 'زرق', 'صفر', 'سود', 'بيض', 'رماد', 'خضر', 'قلم', 'علم', 'حلم', 'سمك', 'ملك', 'بحر', 'نهر', 'قمر', 'نمر', 'باب', 'ناب', 'شمس', 'رمل', 'جمل', 'حمل', 'بيت', 'زيت', 'توت', 'حوت',
   'gray', 'grey', 'colour', 'donut', 'bear', 'bare', 'pear', 'peer', 'cat', 'cut', 'cot', 'bat', 'hat', 'dog', 'dig', 'bus', 'bud', 'sun', 'son']);
 const colOpt = (cc, lang, ok) => ({ kind: 'color', value: cc.hex, label: nm(cc, lang), correct: ok, key: cc.id });
 const RECALL = ['banana', 'orange', 'strawberry', 'cherry', 'carrot', 'cucumber', 'eggplant', 'broccoli', 'lettuce', 'corn',
@@ -145,7 +145,9 @@ const NEAR = { blue: ['purple', 'grey'], purple: ['blue', 'pink'], pink: ['red',
   orange: ['red', 'yellow', 'brown'], yellow: ['orange'], brown: ['orange'], grey: ['white', 'blue'], white: ['grey'] };
 const nearColor = (a, b) => (NEAR[a] || []).includes(b) || (NEAR[b] || []).includes(a);
 
-function misspell(w, lang, k) {
+// أخطاء صوتية شائعة (تُستخدم في المستوى الصعب بدل تبديل النقاط الواضح)
+const AR_PHON = { 'ة': 'هت', 'ه': 'ة', 'ت': 'طة', 'ط': 'ت', 'ض': 'ظد', 'ظ': 'ضز', 'ذ': 'زظ', 'ز': 'ذ', 'س': 'صث', 'ص': 'س', 'ث': 'س', 'ق': 'ك', 'ك': 'ق', 'ح': 'ه', 'أ': 'اإ', 'إ': 'أا', 'ع': 'أ', 'د': 'ض' };
+function misspell(w, lang, k, hard = false) {
   const out = new Set();
   const L = [...w];
   const add = (x) => { if (x !== w && x.length >= 2) out.add(x); };
@@ -154,9 +156,10 @@ function misspell(w, lang, k) {
     const i = rnd(a.length);
     const kind = rnd(4);
     if (lang === 'ar') {
-      if (kind <= 1 && AR_SIM[a[i]]) { a[i] = pick([...AR_SIM[a[i]]]); add(a.join('')); }
-      else if (kind === 2 && i < a.length - 1 && i > 0 && a[i] !== a[i + 1]) { [a[i], a[i + 1]] = [a[i + 1], a[i]]; add(a.join('')); }
-      else if (kind === 3) { const j = a.findIndex((c, x) => x > 0 && 'اوي'.includes(c)); if (j > 0) { a.splice(j, 1); add(a.join('')); } else if (i > 0) { a.splice(i, 0, 'ا'); add(a.join('')); } }
+      const SIM = hard ? AR_PHON : AR_SIM;
+      if ((kind <= 1 || (hard && kind === 2)) && SIM[a[i]]) { a[i] = pick([...SIM[a[i]]]); add(a.join('')); }
+      else if (kind === 2 && !hard && i < a.length - 1 && i > 0 && a[i] !== a[i + 1]) { [a[i], a[i + 1]] = [a[i + 1], a[i]]; add(a.join('')); }
+      else if (kind === 3) { const j = a.findIndex((c, x) => x > 0 && 'اوي'.includes(c)); if (j > 0 && (!hard || a.length >= 5)) { a.splice(j, 1); add(a.join('')); } else if (i > 0 && !hard) { a.splice(i, 0, 'ا'); add(a.join('')); } }
     } else {
       const V = 'aeiou';
       if (kind === 0 && V.includes(a[i])) { a[i] = pick([...V].filter(v => v !== a[i])); add(a.join('')); }
@@ -671,12 +674,12 @@ const G = {
   // ---- أسئلة متقدمة (تحتاج قراءة أو تفكيراً) ----
   // اختيار الكتابة الصحيحة لاسم الصورة
   spell(ctx, { cats }) {
-    const ok = (i) => (ctx.lang === 'ar' ? !i.ar.includes(' ') && i.ar.length >= 3 : /^[a-z]{3,9}$/.test(i.en));
+    const ok = (i) => (ctx.lang === 'ar' ? !i.ar.includes(' ') && i.ar.length >= (ctx.x >= 2 ? 4 : 3) : /^[a-z]{3,9}$/.test(i.en));
     const pool = itemsIn(cats).filter(i => ok(i) && !ctx.used.has('sp' + i.id));
     if (!pool.length) return null;
     const it = pick(pool);
     const w = nm(it, ctx.lang);
-    const wrong = [...misspell(w, ctx.lang, ctx.n - 1)];
+    const wrong = [...misspell(w, ctx.lang, ctx.n - 1, ctx.x >= 2)];
     if (wrong.length < Math.min(2, ctx.n - 1)) return null;
     const o = (v, c) => ({ kind: 'text', value: v, label: v, correct: c, key: v });
     return {
@@ -722,6 +725,44 @@ const G = {
       options: build(numOpt(n, ctx.lang, true), wrong.map(w => numOpt(w, ctx.lang, false))), answer: numWord(n, ctx.lang), av: NUM_V[n],
       ex: T(ctx.lang, `نعدّ: ${yes.map(i => i.ar).join('، ')} = ${n}`, `Count: ${yes.map(i => i.en).join(', ')} = ${n}`),
       exv: `نَعُدُّ: ${yes.map(i => itemV(i.id).v).join('، ')}: ${NUM_V[n]}`,
+    };
+  },
+
+  // ---- لغة للمستوى الصعب ----
+  // أي كلمة مختلفة عن الباقي؟ — كلمات مكتوبة بلا صور
+  oddWord(ctx, { groups }) {
+    if ((ctx.ow = (ctx.ow || 0) + 1) > 3) return null;
+    const q = G.oddOne(ctx, { groups });
+    if (!q) return null;
+    q.key = 'ow:' + q.key;
+    q.options = q.options.map(o => ({ kind: 'text', value: o.label, label: o.label, correct: o.correct, key: o.key }));
+    q.text = T(ctx.lang, 'أي كلمة مختلفة عن الباقي؟', 'Which word does not belong?');
+    q.sv = 'أَيُّ كَلِمَةٍ مُخْتَلِفَةٌ عَنِ البَاقِي؟';
+    return q;
+  },
+
+  // الترتيب الهجائي: أي كلمة تأتي أولاً / أخيراً؟
+  alphaFirst(ctx, { cats }) {
+    if ((ctx.af = (ctx.af || 0) + 1) > 2) return null; // سؤالان على الأكثر في المرحلة
+    const ar = ctx.lang === 'ar';
+    const first = (i) => (ar ? arFirstLetter(i.ar) : i.en[0].toLowerCase());
+    const idx = (c) => (ar ? AR_LETTERS.findIndex(l => l[0] === c) : c.charCodeAt(0));
+    const pool = shuffle(itemsIn(cats).length >= 12 ? itemsIn(cats) : ITEMS).filter(i => first(i) && !(ar && i.ar.startsWith('ال')));
+    const picked = [], seen = new Set();
+    for (const i of pool) { if (picked.length >= Math.min(5, ctx.n)) break; if (!seen.has(first(i))) { seen.add(first(i)); picked.push(i); } }
+    if (picked.length < 3) return null;
+    const last = Math.random() < 0.4;
+    const sorted = picked.slice().sort((a, b) => idx(first(a)) - idx(first(b)));
+    const ans = last ? sorted[sorted.length - 1] : sorted[0];
+    const key = 'ab' + sorted.map(i => i.id).join('') + last;
+    if (ctx.used.has(key)) return null;
+    const t = (x, c) => ({ kind: 'text', value: nm(x, ctx.lang), label: nm(x, ctx.lang), correct: c, key: x.id });
+    return {
+      key, text: T(ctx.lang, `أي كلمة تأتي ${last ? 'أخيراً' : 'أولاً'} في ترتيب الحروف الهجائية؟`, `Which word comes ${last ? 'last' : 'first'} in alphabetical order?`),
+      sv: `أَيُّ كَلِمَةٍ تَأْتِي ${last ? 'أَخِيرًا' : 'أَوَّلًا'} فِي تَرْتِيبِ الحُرُوفِ الهِجَائِيَّةْ؟`,
+      options: build(t(ans, true), picked.filter(x => x !== ans).map(x => t(x, false))), answer: nm(ans, ctx.lang), av: ar ? itemV(ans.id).v : ans.en,
+      ex: T(ctx.lang, `الترتيب: ${sorted.map(i => i.ar).join('، ')}`, `Order: ${sorted.map(i => i.en).join(', ')}`),
+      exv: `التَّرْتِيبْ: ${sorted.map(i => itemV(i.id).v).join('، ')}`,
     };
   },
 
@@ -944,7 +985,7 @@ const G = {
     const c = pick(COLORS.filter(x => !ctx.used.has('spc' + x.id) && (ctx.lang === 'ar' || x.en.length >= 3)));
     if (!c) return null;
     const w = nm(c, ctx.lang);
-    const wrong = [...misspell(w, ctx.lang, ctx.n - 1)];
+    const wrong = [...misspell(w, ctx.lang, ctx.n - 1, ctx.x >= 2)];
     if (wrong.length < Math.min(2, ctx.n - 1)) return null;
     const o = (v, ok) => ({ kind: 'text', value: v, label: v, correct: ok, key: v });
     return {
@@ -982,7 +1023,8 @@ const G = {
   // كم حرفاً في الكلمة
   letterCount(ctx, { cats }) {
     const ok = (i) => (ctx.lang === 'ar' ? !i.ar.includes(' ') && i.ar.length >= 3 : /^[a-z]{3,9}$/.test(i.en));
-    const pool = itemsIn(cats).filter(i => ok(i) && !ctx.used.has('lc' + i.id));
+    const len = (i) => [...nm(i, ctx.lang).replace(/[\u064B-\u0652]/g, '')].length;
+    const pool = itemsIn(cats).filter(i => ok(i) && (ctx.x < 2 || len(i) >= 5) && !ctx.used.has('lc' + i.id));
     if (!pool.length) return null;
     const it = pick(pool);
     const w = nm(it, ctx.lang).replace(/[\u064B-\u0652]/g, '');
@@ -1033,9 +1075,9 @@ const G = {
   missingNum(ctx) {
     const top = [20, 50, 100][ctx.x];
     const plus = Math.random() < 0.6;
-    const r = plus ? 5 + rnd(top - 4) : 0;
+    const r = plus ? (ctx.x >= 2 ? 20 + rnd(81) : 5 + rnd(top - 4)) : 0;
     let a, b, res;
-    if (plus) { a = 1 + rnd(r - 1); b = r - a; res = r; } else { a = 5 + rnd(top - 4); b = 1 + rnd(a - 1); res = a - b; }
+    if (plus) { a = 1 + rnd(r - 1); b = r - a; res = r; } else { a = (ctx.x >= 2 ? 20 : 5) + rnd(top - (ctx.x >= 2 ? 19 : 4)); b = 1 + rnd(a - 1); res = a - b; }
     if (ctx.used.has('mn' + a + (plus ? '+' : '-') + b)) return null;
     const wrong = nearNumbers(b, ctx.n - 1, 0, top);
     const op = plus ? '+' : '−';
@@ -1052,7 +1094,26 @@ const G = {
 
   // ما العدد التالي في السلسلة؟
   sequence(ctx) {
-    const steps = ctx.x ? [2, 3, 4, 5, 10] : [2, 5, 10];
+    if (ctx.x >= 2 && Math.random() < 0.5) {
+      // أنماط أصعب: المضاعفة، أو زيادة تكبر في كل مرة
+      const kind = pick(['double', 'grow']);
+      let seq;
+      if (kind === 'double') { const a = pick([1, 2, 3, 5]); seq = [a, a * 2, a * 4, a * 8]; }
+      else { const a = 1 + rnd(10), d = 1 + rnd(3); seq = [a, a + d, a + 3 * d, a + 6 * d]; }
+      const next = kind === 'double' ? seq[3] * 2 : seq[3] + 4 * (seq[1] - seq[0]);
+      if (next > 100 || ctx.used.has('sq' + kind + seq[0] + seq[1])) return null;
+      const diff = seq[3] - seq[2];
+      const wrong = [...new Set([seq[3] + diff, next + 1, next - 1, next + 2, next - 2, next + diff].filter(v => v > 0 && v <= 100 && v !== next && !seq.includes(v)))].slice(0, ctx.n - 1);
+      const d0 = seq[1] - seq[0];
+      return {
+        key: 'sq' + kind + seq[0] + seq[1], text: T(ctx.lang, 'ما العدد التالي؟', 'What number comes next?'), sv: 'مَا العَدَدُ التَّالِي؟',
+        visual: { t: 'seq', v: seq },
+        options: build(numOpt(next, ctx.lang, true), shuffle(wrong).map(w => numOpt(w, ctx.lang, false))), answer: numWord(next, ctx.lang), av: NUM_V[next],
+        ex: kind === 'double' ? T(ctx.lang, 'كل عدد ضعف الذي قبله', 'Each number is double the one before') : T(ctx.lang, `نزيد ${d0} ثم ${2 * d0} ثم ${3 * d0} ثم ${4 * d0}`, `We add ${d0}, then ${2 * d0}, ${3 * d0}, ${4 * d0}`),
+        exv: kind === 'double' ? 'كُلُّ عَدَدٍ ضِعْفُ الَّذِي قَبْلَهْ' : `نَزِيدُ ${numAcc(d0)}، ثُمَّ ${numAcc(2 * d0)}، ثُمَّ ${numAcc(3 * d0)}، ثُمَّ ${numAcc(4 * d0)}`,
+      };
+    }
+    const steps = ctx.x >= 2 ? [3, 4, 6, 7, 8, 9, 11, 12] : ctx.x ? [2, 3, 4, 5, 10] : [2, 5, 10];
     const step = pick(steps) * (ctx.x && Math.random() < 0.35 ? -1 : 1);
     const top = [30, 60, 100][ctx.x];
     const len = 4;
@@ -1210,6 +1271,8 @@ export const WORLDS = [
 ];
 
 // أسئلة متقدمة لكل عالم (تُخلط مع الأسئلة العادية في المستويات الأعلى)
+// المستوى الصعب: كتابة بأخطاء صوتية، عدّ حروف كلمات طويلة، كلمة مختلفة بلا صور، ترتيب هجائي
+const RH = (cats, groups) => [['spell', { cats }], ['spell', { cats }], ['spell', { cats }], ['letterCount', { cats }], ['oddWord', { groups }], ['alphaFirst', { cats }]];
 const R = (cats) => [['spell', { cats }], ['whatIsHard', { cats }], ['readHard', { cats }], ['lastLetter', { cats }], ['letterCount', { cats }]];
 const ADV = {
   animals: [...R(['animal']), ['fact', { key: 'animal' }]],
@@ -1226,10 +1289,17 @@ const ADV = {
   nature: [...R(['nature']), ['fact', { key: 'nature' }]],
 };
 // ألوان المستوى الأعلى: تذكّر بلا صور، قراءة، خلط عكسي، قوس المطر، عدّ لونين، معلومات
-const COLORS_HARD = [['colorRecall'], ['oddColorWords'], ['colorMixRev'], ['rainbow'], ['colorCount2'], ['colorFact'], ['colorFact'], ['spellColor'], ['colorRecall'], ['rainbow']];
+const COLORS_HARD = [['colorRecall'], ['oddColorWords'], ['colorMixRev'], ['rainbow'], ['colorCount2'], ['colorFact'], ['spellColor'], ['rainbow'], ['colorMixRev'], ['colorCount2'], ['oddColorWords']];
+const HARD_LANG = {
+  animals: RH(['animal'], [['animal']]), food: RH(['fruit', 'veg'], [['fruit'], ['veg']]), body: RH(['body'], [['body']]),
+  transport: RH(['transport'], [['transport']]), home: RH(['furniture', 'object', 'clothes'], [['clothes'], ['furniture']]),
+  jobs: RH(['job'], [['job']]), nature: RH(['nature'], [['nature']]),
+  letters: RH(['animal', 'fruit', 'veg', 'object', 'transport'], [['animal'], ['transport']]),
+};
 const advFor = (w, x) => {
   if (w.id === 'colors' && x >= 2) return COLORS_HARD;
   if (w.id === 'shapes' && x >= 2) return ADV.shapesHard;
+  if (HARD_LANG[w.id] && x >= 2) return [...HARD_LANG[w.id], ...(ADV[w.id] || []).filter(g => ['fact', 'tool'].includes(g[0])), ...(ADV[w.id] || []).filter(g => g[0] === 'fact')];
   if (w.id === 'shapes' && x === 1) return [...ADV.shapes, ...ADV.shapesHard];
   if (w.id === 'colors' && x === 1) return [...ADV.colors.filter(g => g[0] !== 'colorCount' && g[0] !== 'oddColor'), ['oddColor'], ['colorCount'], ...COLORS_HARD.slice(0, 6)];
   return (ADV[w.id] || []).concat(w.id === 'numbers' && x >= 1 ? [['mult'], ['mult']] : []);
